@@ -56,7 +56,7 @@ except Exception:  # noqa: BLE001
 if pd is not None:
     for sid, label in FRED_SERIES.items():
         try:
-            req = urllib.request.Request(FRED_URL.format(sid), headers={"User-Agent": "Mozilla/5.0"})
+            req = urllib.request.Request(FRED_URL.format(sid))
             with urllib.request.urlopen(req, timeout=60) as resp:
                 text = resp.read().decode("utf-8")
             df = pd.read_csv(io.StringIO(text), index_col=0, parse_dates=True, na_values=".")

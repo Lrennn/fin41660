@@ -38,7 +38,7 @@ def parse_fred_csv(source, series_id):
 
 def download_fred(series_id, timeout=60):
     """Download one series from the FRED website."""
-    req = urllib.request.Request(FRED_URL.format(series_id), headers={"User-Agent": "Mozilla/5.0"})
+    req = urllib.request.Request(FRED_URL.format(series_id))
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         text = resp.read().decode("utf-8")
     return parse_fred_csv(io.StringIO(text), series_id)
