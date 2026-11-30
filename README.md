@@ -49,17 +49,17 @@ The dashboard opens in the browser at `http://localhost:8501`. The sidebar sets 
 | `DGS2` | US Treasury 2-year constant-maturity yield (%) | [FRED](https://fred.stlouisfed.org/series/DGS2) |
 | `VIXCLS` | CBOE Volatility Index | [FRED](https://fred.stlouisfed.org/series/VIXCLS) |
 
-- Sample: [fill in: first date] to [fill in: last date], [fill in] trading days; retrieved on [fill in: date] (see `data/SOURCE.txt`).
-- Days on which any series is missing are dropped rather than forward-filled: [fill in] days, listed in `data/dropped_days.csv`.
+- Sample: 2000-01-05 to 2026-11-20, 6,700 trading days; retrieved on 2026-11-30 (see `data/SOURCE.txt`).
+- Days on which any series is missing are dropped rather than forward-filled: 313 days, listed in `data/dropped_days.csv`.
 - Returns are $r_t = 100\,\ln(S_t / S_{t-1})$. The regressors are dated $t-1$, because the exchange rate is fixed at noon in New York, before US markets close.
 - To rebuild the snapshot from FRED: `python -m core.data`. This can change the numbers if FRED has revised the data.
 
 ## Forecast design
 
-- Estimation window: first 75% of the sample ([fill in: dates]); all model choices use this window only.
-- Evaluation window: last 25% ([fill in: dates], [fill in] forecasts at h = 1).
+- Estimation window: first 75% of the sample (2000-01-05 to 2020-02-28, 5,025 days); all model choices use this window only.
+- Evaluation window: last 25% (2020-03-02 to 2026-11-20, 1,675 forecasts at h = 1).
 - Scheme: [fill in: rolling window of N days / expanding window], re-estimated every [fill in] days.
-- Horizons: h = 1 and h = 5 ([fill in: definition of the five-day target]).
+- Horizons: h = 1 and h = 5. The five-day target is the cumulative log return $r_{t+1} + \dots + r_{t+5}$, and its square is the variance proxy; 1,671 forecasts at h = 5.
 - Benchmarks: zero return and historical mean (mean race); 60-day rolling variance and EWMA with λ = 0.94 (volatility race).
 - Evaluation: RMSE, MAE, QLIKE, loss ratios, and Diebold–Mariano tests with HAC variance (h − 1 lags) and the Harvey–Leybourne–Newbold correction, implemented in `core/evaluation.py`.
 
