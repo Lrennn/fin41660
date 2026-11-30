@@ -221,3 +221,20 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Operating system and editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Video and archives (the submission ZIP and the video are uploaded separately)
+*.mp4
+*.mov
+*.zip

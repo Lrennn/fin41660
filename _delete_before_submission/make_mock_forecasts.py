@@ -1,8 +1,6 @@
-"""
-make_mock_forecasts.py - creates tests/mock_forecasts.csv, a FAKE forecast table in the agreed six-column format.
+"""Create mock_forecasts.csv: random example forecasts in the format of outputs/forecasts.csv.
 
-Owner: Role C (task E1). Lets Roles C and D build evaluation code and the app before real forecasts exist.
-Run it:  python tests/make_mock_forecasts.py
+Run:  python _delete_before_submission/make_mock_forecasts.py
 """
 
 import sys
@@ -19,7 +17,7 @@ dates = pd.bdate_range("2021-06-01", periods=400)
 rows = []
 for h in config.HORIZONS:
     for i in range(len(dates) - h):
-        a = rng.normal(0, 0.6 * np.sqrt(h))          # fake realised return (daily sd about 0.6%)
+        a = rng.normal(0, 0.6 * np.sqrt(h))
         for m in config.MEAN_MODELS:
             f = 0.0 if m == "zero" else rng.normal(0, 0.05)
             rows.append({"origin": dates[i], "target": dates[i + h], "h": h, "model": m,

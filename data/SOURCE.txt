@@ -1,5 +1,3 @@
-Data sources (Role A fills in the download date in task D4)
-
 DEXJPUS  Japanese Yen to U.S. Dollar Spot Exchange Rate (noon buying rate, New York)
          https://fred.stlouisfed.org/series/DEXJPUS
 DGS2     Market Yield on U.S. Treasury Securities at 2-Year Constant Maturity
@@ -7,6 +5,9 @@ DGS2     Market Yield on U.S. Treasury Securities at 2-Year Constant Maturity
 VIXCLS   CBOE Volatility Index: VIX
          https://fred.stlouisfed.org/series/VIXCLS
 
-Sample:         2000-01-01 to 2026-11-27 (see core/config.py)
-Download date:  [fill in]
-Missing values: days where any series is missing are dropped (no forward fill); list in data/dropped_days.csv
+Retrieved via:    FRED CSV endpoint https://fred.stlouisfed.org/graph/fredgraph.csv?id={}
+Snapshot date:    2026-11-30
+Requested range:  2000-01-01 to 2026-11-20
+Days retrieved:   7015
+Days dropped:     313 (at least one series missing; see dropped_days.csv)
+Final sample:     2000-01-05 to 2026-11-20, 6700 days

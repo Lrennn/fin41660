@@ -1,1 +1,1 @@
-"""Shared code for the FIN41660 Forecasting Horserace. app.py and reproduce.py both import from here."""
+"""Shared code for the USD/JPY forecasting horserace, imported by app.py and reproduce.py."""

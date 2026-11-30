@@ -1,29 +1,28 @@
-"""
-config.py - shared settings for the whole project.
-
-Owner: Role A (task D5). Forecast-design values: Role B (task M8).
-Everyone imports from here. Never type these values into other files.
-Record every change on the Rules sheet of the Excel to-do list.
-"""
+"""Project-wide settings: sample, file paths, model names and forecast design."""
 
 from pathlib import Path
 
-# Project folder (the folder that contains app.py). Paths below work from any working directory.
 ROOT = Path(__file__).resolve().parent.parent
 
-# ------------------------------------------------------------------ data (task D5)
+# Data
 START = "2000-01-01"
-END = "2026-11-27"            # fixed end date, so new data never changes our numbers
+END = "2026-11-20"            # fixed end date keeps the sample identical across downloads
 SERIES = ["DEXJPUS", "DGS2", "VIXCLS"]
 
+RAW_DIR = ROOT / "data" / "raw"
 SNAPSHOT = ROOT / "data" / "usdjpy_snapshot.csv"
 DROPPED_DAYS = ROOT / "data" / "dropped_days.csv"
-FORECASTS = ROOT / "outputs" / "forecasts.csv"
-MOCK_FORECASTS = ROOT / "tests" / "mock_forecasts.csv"
+SOURCE_NOTE = ROOT / "data" / "SOURCE.txt"
 OUTPUTS = ROOT / "outputs"
+FORECASTS = OUTPUTS / "forecasts.csv"
 
-# ------------------------------------------------------------------ sample split
-EVAL_SHARE = 0.25             # last 25% of days = evaluation window
+# --- DELETE BEFORE SUBMISSION ------------------------------------------------
+# Example forecast table used by app.py until outputs/forecasts.csv exists.
+MOCK_FORECASTS = ROOT / "_delete_before_submission" / "mock_forecasts.csv"
+# -----------------------------------------------------------------------------
+
+# Sample split
+EVAL_SHARE = 0.25             # last 25% of days form the evaluation window
 HORIZONS = [1, 5]
 
 
@@ -32,7 +31,7 @@ def n_estimation(n_rows):
     return int(n_rows * (1 - EVAL_SHARE))
 
 
-# ------------------------------------------------------------------ models
+# Models
 MEAN_MODELS = ["zero", "hist_mean", "ols", "arima"]
 VOL_MODELS = ["roll_var", "ewma", "garch"]
 BENCHMARK = {"mean": "zero", "vol": "roll_var"}
@@ -47,8 +46,7 @@ MODEL_LABELS = {
     "garch": "GARCH",
 }
 
-# ------------------------------------------------------------------ forecast design (task M8, Role B)
-# Defaults - Role B confirms or changes them BEFORE looking at any evaluation results.
+# Forecast design
 WINDOW_SCHEME = "rolling"     # "rolling" or "expanding"
-WINDOW_LENGTH = 1000          # days in a rolling window
-REFIT_EVERY = 20              # re-estimate every 20 origins; update with fixed parameters in between
+WINDOW_LENGTH = 1000          # observations in a rolling window
+REFIT_EVERY = 20              # re-estimate every 20 origins; parameters are held fixed in between

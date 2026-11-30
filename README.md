@@ -1,102 +1,89 @@
-# FIN41660 Group Project – USD/JPY
+<!-- DELETE BEFORE SUBMISSION: replace every [fill in] below, then delete this line. -->
 
-OLS, ARIMA and GARCH compete with naive benchmarks to forecast daily USD/JPY returns and volatility out of sample.
-Role D turns this page into the final README with run instructions before submission .
+# The Forecasting Horserace: USD/JPY
 
-## Project map
+FIN41660 Financial Econometrics · Group project · [fill in: group name or number]
 
-| File | Owner | What it does |
+[fill in: Name 1] · [fill in: Name 2] · [fill in: Name 3] · [fill in: Name 4]
+
+## Summary
+
+We forecast daily USD/JPY returns and their volatility out of sample. OLS with lagged regressors (change in the US 2-year yield, change in the VIX) and ARIMA compete with a random-walk and a historical-mean benchmark in the mean race; GARCH competes with a rolling-variance and an EWMA benchmark in the volatility race. Forecasts are compared with RMSE, MAE, QLIKE, loss ratios and Diebold–Mariano tests. [fill in: one sentence with the main finding.]
+
+## Requirements
+
+- Python 3.14 (tested on [fill in: operating system])
+- The packages in `requirements.txt`
+- No internet connection is needed: the data are included as a dated snapshot in `data/`.
+
+## Installation
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # macOS / Linux
+pip install -r requirements.txt
+```
+
+## Reproduce all results
+
+```bash
+python reproduce.py
+```
+
+Runtime: about [fill in] minutes on [fill in: computer]. The script loads `data/usdjpy_snapshot.csv`, computes Table 1, re-estimates every model at every forecast origin, writes `outputs/forecasts.csv`, and prints the scoreboards of both races for h = 1 and h = 5. These are the numbers shown in the app and in Tables [fill in] of the report.
+
+## Run the app
+
+```bash
+streamlit run app.py
+```
+
+The dashboard opens in the browser at `http://localhost:8501`. The sidebar sets the forecast horizon and the length of the evaluation window; all tables and charts update.
+
+## Data
+
+| Series | Description | Source |
 |---|---|---|
-| `core/config.py` | A (+ B for forecast design) | Shared settings: dates, 75/25 split, model names |
-| `core/data.py` | A | Download FRED data, clean, build `r`, `dy2`, `dvix`; `load_data()` |
-| `core/models_mean.py` | A | OLS, ARIMA, zero and historical-mean benchmarks |
-| `core/models_vol.py` | B | GARCH, rolling-variance and EWMA benchmarks |
-| `core/forecast.py` | B | Rolling forecast loop → `outputs/forecasts.csv` |
-| `core/evaluation.py` | C | RMSE, MAE, QLIKE, loss ratios, Diebold-Mariano, `scoreboard()` |
-| `core/plots.py` | C | Plotly figures for the app and the report |
-| `reproduce.py` | C | Rebuilds every number; also shows which parts are not written yet |
-| `app.py` | D | Streamlit dashboard |
-| `tests/mock_forecasts.csv` | C | Fake forecast table so C and D can start before real forecasts exist |
-| `data/`, `outputs/`, `notebooks/` | – | Data snapshot, results written by code, drafts |
+| `DEXJPUS` | Japanese yen per US dollar, noon buying rate in New York | [FRED](https://fred.stlouisfed.org/series/DEXJPUS) |
+| `DGS2` | US Treasury 2-year constant-maturity yield (%) | [FRED](https://fred.stlouisfed.org/series/DGS2) |
+| `VIXCLS` | CBOE Volatility Index | [FRED](https://fred.stlouisfed.org/series/VIXCLS) |
 
-Each file starts with a note naming its owner and tasks. Functions still to write stop with a message such as
-`Role C, task E7, core/evaluation.py: scoreboard()`. The task IDs match the Excel to-do list and the Task Guide.
+- Sample: [fill in: first date] to [fill in: last date], [fill in] trading days; retrieved on [fill in: date] (see `data/SOURCE.txt`).
+- Days on which any series is missing are dropped rather than forward-filled: [fill in] days, listed in `data/dropped_days.csv`.
+- Returns are $r_t = 100\,\ln(S_t / S_{t-1})$. The regressors are dated $t-1$, because the exchange rate is fixed at noon in New York, before US markets close.
+- To rebuild the snapshot from FRED: `python -m core.data`. This can change the numbers if FRED has revised the data.
 
-**Interface rules (agreed by everyone):**
-1. Row t of the data table holds only information known at the forecast origin t (regressors already lagged).
-2. `forecast.py` writes one table with six columns: `origin, target, h, model, forecast, actual`. Everything else reads only this table.
+## Forecast design
 
----
+- Estimation window: first 75% of the sample ([fill in: dates]); all model choices use this window only.
+- Evaluation window: last 25% ([fill in: dates], [fill in] forecasts at h = 1).
+- Scheme: [fill in: rolling window of N days / expanding window], re-estimated every [fill in] days.
+- Horizons: h = 1 and h = 5 ([fill in: definition of the five-day target]).
+- Benchmarks: zero return and historical mean (mean race); 60-day rolling variance and EWMA with λ = 0.94 (volatility race).
+- Evaluation: RMSE, MAE, QLIKE, loss ratios, and Diebold–Mariano tests with HAC variance (h − 1 lags) and the Harvey–Leybourne–Newbold correction, implemented in `core/evaluation.py`.
 
-## Setup (do steps 1–3 before the kick-off meeting)
+## Project structure
 
-### Step 1 – GitHub account
-Create a free account at <https://github.com/signup> and send your **username** to the group chat.
+```text
+app.py                 Streamlit dashboard
+reproduce.py           Rebuilds every number from the data snapshot
+requirements.txt       Package versions
+.streamlit/config.toml App colour theme
+core/
+  config.py            Sample, file paths, model names, forecast design
+  data.py              Data retrieval, cleaning, returns and lagged regressors
+  descriptive.py       Table 1: descriptive statistics and ADF tests
+  models_mean.py       OLS, ARIMA and mean benchmarks
+  models_vol.py        GARCH and variance benchmarks
+  forecast.py          Rolling forecast loop
+  evaluation.py        Losses, loss ratios, Diebold–Mariano tests, scoreboards
+  plots.py             Figures for the app and the report
+data/                  Data snapshot, dropped days, source note
+outputs/               Forecasts, scoreboards and tables written by the code
+```
 
-### Step 2 – Install three programs
-**a) Python 3.13** – <https://www.python.org/downloads/>, newest **3.13.x** installer.
-- **Windows:** on the first installer screen tick **"Add python.exe to PATH"**.
-- **Mac:** afterwards open *Applications → Python 3.13* and double-click **"Install Certificates.command"**.
+## Code reuse and AI use
 
-**b) VS Code** – <https://code.visualstudio.com/>. Then *Extensions* (four squares, left) → search **Python** → install the one by **Microsoft**.
-
-**c) GitHub Desktop** – <https://desktop.github.com/>, then sign in with your GitHub account.
-
-### Step 3 – Accept the invitation
-Open the email from GitHub inviting you to **fin41660-horserace** and click **Accept invitation**.
-
-### Step 4 – Download the project
-GitHub Desktop → *File → Clone repository* → **fin41660-horserace**.
-Choose a normal folder such as `C:\Projects` (Windows) or `~/Projects` (Mac).
-**Never** inside OneDrive, iCloud Drive, Dropbox or Google Drive.
-
-### Step 5 – Open it in VS Code
-GitHub Desktop → *Repository → Open in Visual Studio Code*. If asked *"Do you trust the authors?"*, click **Yes**.
-
-### Step 6 – Create the environment (installs all packages)
-**Ctrl+Shift+P** (Mac: **Cmd+Shift+P**) → **Python: Create Environment** → **Venv** → **Python 3.13** → tick **requirements.txt** → OK. Wait a few minutes.
-
-### Step 7 – Check everything works
-Open `check_setup.py` and click **Run** (▶, top right). You should see **ALL CHECKS PASSED**.
-
----
-
-## Running the project
-
-Open a terminal in VS Code: *Terminal → New Terminal*. The `(.venv)` at the start of the line means the environment is active.
-
-| Command | What happens |
-|---|---|
-| `streamlit run app.py` | Opens the dashboard in your browser. Stop with **Ctrl+C** in the terminal. |
-| `python reproduce.py` | Rebuilds all numbers. Until the project is finished it lists the parts still to write. |
-| `python tests/make_mock_forecasts.py` | Recreates the mock forecast table. |
-
----
-
-## Daily workflow – three buttons in GitHub Desktop
-
-| When | Click |
-|---|---|
-| Before you start | **Fetch origin**, then **Pull origin** |
-| After a piece of work | Write a short summary (bottom left) → **Commit to main** |
-| Straight after | **Push origin** |
-
-**Rules**
-- Edit **only your own files** (see the project map).
-- Need a new package? Ask Role D, who looks after `requirements.txt`.
-- Never upload the video, the `.venv` folder or large data files.
-- This repository is **private**. Never share code or results with other groups (brief, section 8).
-- Log AI use (prompts, and every AI mistake) in the shared AI-use log as you go.
-
----
-
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| `CERTIFICATE_VERIFY_FAILED` (Mac) | Step 2a: run *Install Certificates.command* |
-| VS Code cannot find Python | Restart VS Code. Windows: reinstall Python with *Add python.exe to PATH* ticked |
-| "not running inside .venv" | Click the Python version in VS Code's bottom-right corner → choose the one marked **('.venv')** |
-| `streamlit` is not recognised | Open a **new** terminal so `(.venv)` appears, then try again |
-| A package is missing | Redo Step 6 with **requirements.txt** ticked |
-| *Push* is rejected | Click *Pull origin* first, then *Push origin* |
+Adapted code: [fill in: "none", or the source of each adapted piece of code].
+Our use of AI tools is described in Appendix B of the report.

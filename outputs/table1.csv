@@ -1,0 +1,10 @@
+Statistic,Value
+Sample,2000-01-05 to 2020-02-28
+Observations,5025
+Mean (%),0.0009
+Standard deviation (%),0.6274
+Skewness,-0.327
+Excess kurtosis,4.261
+Jarque-Bera statistic (p-value),3881.5 (0.0000)
+ADF on returns: statistic (p-value),-72.54 (0.0000)
+ADF on log level: statistic (p-value),-1.65 (0.4561)

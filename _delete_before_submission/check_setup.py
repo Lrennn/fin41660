@@ -29,8 +29,8 @@ if ".venv" not in sys.executable:
     print("   WARNING: this is not the project's .venv Python.")
     print("   In VS Code, click the Python version in the bottom-right corner and choose the one marked ('.venv').")
     problems.append("Not running inside the .venv environment")
-if (v.major, v.minor) < (3, 10):
-    problems.append("Python is older than 3.10 - install Python 3.13")
+if (v.major, v.minor) != (3, 14):
+    problems.append(f"This environment uses Python {v.major}.{v.minor}; the group uses 3.14 - delete the .venv folder and create it again with Python 3.14")
 print()
 
 # ------------------------------------------------------------------ 2. Packages
@@ -67,7 +67,7 @@ if pd is not None:
             msg = str(e)
             print(f"   FAIL  {sid:<8} {type(e).__name__}: {msg[:150]}")
             if "CERTIFICATE_VERIFY_FAILED" in msg:
-                problems.append("Mac certificate problem - open Applications > Python 3.13 and double-click 'Install Certificates.command', then run again")
+                problems.append("Mac certificate problem - open Applications > Python 3.14 and double-click 'Install Certificates.command', then run again")
             else:
                 problems.append(f"Could not download {sid} - check your internet connection and try again")
 print()
