@@ -1,16 +1,4 @@
-"""Reproduce every number in the app and the report from the data snapshot.
 
-Run:  python reproduce.py            full run: estimation tables, forecasts, scoreboards, tests, figures
-      python reproduce.py --eval     skip estimation and forecasting; evaluate outputs/forecasts.csv
-
-Steps
-  1. Load data/usdjpy_snapshot.csv and print Table 1 (estimation window).
-  2. Estimation-window tables of the mean and variance models (ARIMA selection, OLS and GARCH
-     estimates, diagnostics), written to outputs/.
-  3. Rolling out-of-sample forecasts at every origin, written to outputs/forecasts.csv.
-  4. Scoreboards of both races at every horizon (the numbers shown in the app with the full
-     evaluation window), further tests, and the report figures, all written to outputs/.
-"""
 
 import sys
 import time
