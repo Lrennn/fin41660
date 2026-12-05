@@ -1,10 +1,5 @@
-"""Forecast evaluation, written by us (brief, section 7): losses, loss ratios and tests.
 
-Every function works only on the rows of the forecast table it receives
-(columns origin, target, h, model, forecast, actual), never on a file,
-so the app's results update when the evaluation-window slider moves.
 
-Conventions (report sections 4.4 and 4.5)
 -----------------------------------------
 * Loss differential: d_t = L(model)_t - L(benchmark)_t.
   A NEGATIVE DM statistic means the model is MORE accurate than the benchmark.
@@ -218,7 +213,7 @@ def scoreboard(forecasts, h, race):
 
 
 # ---------------------------------------------------------------------------
-# Further tests (report section 5.3)
+# Further tests
 # ---------------------------------------------------------------------------
 def mincer_zarnowitz(forecast, actual, h):
     """Regression actual = a + b * forecast + u with HAC errors; Wald test of a = 0 and b = 1.

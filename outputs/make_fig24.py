@@ -3,7 +3,6 @@ from statsmodels.graphics.tsaplots import plot_acf
 from core import config
 from core.data import load_data
 
-# 1. Tải dữ liệu và xác định điểm chia 75% Estimation Window
 data = load_data()
 n_est = config.n_estimation(len(data))
 est = data.iloc[:n_est]
@@ -11,10 +10,8 @@ split_date = data.index[n_est]
 
 config.OUTPUTS.mkdir(exist_ok=True)
 
-# Tìm đúng tên cột tỷ giá gốc trong dataset (thường là 'price' hoặc 's' hoặc 'DEXJPUS')
 price_col = next((c for c in ["price", "s", "spot", "DEXJPUS"] if c in data.columns), data.columns[0])
 
-# --- HÌNH GỘP 3 PANEL (Dùng làm Figure 1 chuẩn học thuật) ---
 fig, axes = plt.subplots(3, 1, figsize=(10, 9))
 
 # Panel A: Spot Price Level
@@ -44,7 +41,6 @@ plt.tight_layout()
 plt.savefig(config.OUTPUTS / "fig2_4_combined.png", dpi=300)
 plt.close()
 
-# --- XUẤT THÊM 3 FILE ẢNH RỜI (Nếu bạn muốn chèn từng hình riêng lẻ) ---
 # 1. Price plot
 plt.figure(figsize=(9, 3.5))
 plt.plot(data.index, data[price_col], color="#1f4e78", lw=1.0)
