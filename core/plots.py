@@ -28,10 +28,11 @@ def _label(model):
 
 
 def _layout(fig, title, y_title):
+    # Legend below the plot: when it wraps onto more lines it grows downwards, not into the title.
     fig.update_layout(title=title, yaxis_title=y_title, xaxis_title="Forecast origin",
-                      hovermode="x unified", height=450, template="plotly_white",
-                      legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
-                      margin=dict(l=10, r=10, t=80, b=10))
+                      hovermode="x unified", height=480, template="plotly_white",
+                      legend=dict(orientation="h", yanchor="top", y=-0.2, x=0),
+                      margin=dict(l=10, r=10, t=70, b=10))
     return fig
 
 
@@ -50,12 +51,12 @@ def plot_forecasts(forecasts, h, race):
         if m in wide.columns:
             fig.add_trace(go.Scatter(x=wide.index, y=wide[m], name=_label(m), mode="lines",
                                      line=dict(color=COLORS.get(m), width=1.6)))
-    target = "return" if h == 1 else f"{h}-day cumulative return"
     if race == "mean":
-        title, unit = f"Forecasts of the {target} against realised values (h = {h})", "%"
+        target = "return" if h == 1 else f"{h}-day return"
+        title, unit = f"Return forecasts vs realised {target} (h = {h})", "%"
     else:
         proxy = "squared return" if h == 1 else f"sum of {h} squared returns"
-        title, unit = f"Variance forecasts of the {target} against the realised {proxy} (h = {h})", "%²"
+        title, unit = f"Variance forecasts vs realised {proxy} (h = {h})", "%²"
         # Squared returns have a few huge spikes; cap the axis so the forecasts stay visible,
         # and say how many realised values lie above the visible range.
         cap = float(wide["actual"].quantile(0.99))
@@ -80,8 +81,8 @@ def plot_cum_loss_diff(forecasts, h, race):
         fig.add_trace(go.Scatter(x=cum.index, y=cum[m], name=_label(m), mode="lines",
                                  line=dict(color=COLORS.get(m), width=1.8)))
     fig.add_hline(y=0, line=dict(color="black", width=1, dash="dot"))
-    title = (f"Cumulative {loss} of {bench} minus each model (h = {h}): "
-             "above zero and rising = model is winning")
+    title = (f"Cumulative {loss} differential (h = {h})"
+             f"<br><sup>{bench} minus each model: above zero and rising = the model is winning</sup>")
     return _layout(fig, title, f"Cumulative {loss} differential")
 
 

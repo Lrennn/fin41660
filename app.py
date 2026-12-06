@@ -32,6 +32,22 @@ CARD_CSS = """
 }
 /* serif headings with lining figures ("h = 1" stays on the baseline) */
 h1, h2, h3, h4, h5, h6 { font-variant-numeric: lining-nums; }
+/* metrics: long values, labels and deltas wrap instead of being cut off with "…" on narrow screens */
+[data-testid="stMetricValue"] *, [data-testid="stMetricLabel"] *, [data-testid="stMetricDelta"] * {
+    white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+}
+[data-testid="stMetricValue"] { line-height: 1.2; }
+[class*="st-key-card_winner"] [data-testid="stMetricValue"] { font-size: 2.1rem; }
+/* KPI cards line up row by row: the number stays on one line (its font shrinks with the
+   window); on narrower windows every label gets room for two lines, wrapped or not */
+[class*="st-key-card_kpi"] [data-testid="stMetricValue"] { font-size: clamp(1.3rem, 2.2vw, 1.9rem); }
+[class*="st-key-card_kpi"] [data-testid="stMetricValue"] * { white-space: nowrap !important; }
+@media (max-width: 1300px) {
+    [class*="st-key-card_kpi"] [data-testid="stMetricLabel"] { min-height: 2.6em; align-items: flex-start; }
+    [class*="st-key-card_kpi"] [data-testid="stMetricLabel"] p {
+        word-break: normal !important; overflow-wrap: normal !important; letter-spacing: 0.03em !important;
+    }
+}
 /* KPI cards: small-caps label, accent rule on top */
 [class*="st-key-card_kpi"] { border-top: 3px solid #B08D57 !important; }
 [class*="st-key-card_kpi"] [data-testid="stMetricLabel"] p {
@@ -127,14 +143,6 @@ def fmt_date(ts):
     return pd.Timestamp(ts).strftime("%Y-%m-%d")
 
 
-def target_text(h):
-    """What is forecast at horizon h (core/forecast.py, h_day_targets)."""
-    if h == 1:
-        return "the next day's return r(t+1); variance target r(t+1)²"
-    return (f"the cumulative {h}-day return r(t+1) + … + r(t+{h}); "
-            f"variance target r(t+1)² + … + r(t+{h})²")
-
-
 # ---------------------------------------------------------------------------
 # Data, forecasts and sidebar controls
 # ---------------------------------------------------------------------------
@@ -154,7 +162,6 @@ except ValueError as e:
 st.sidebar.header("Controls")
 h = st.sidebar.radio("Forecast horizon", config.HORIZONS,
                      format_func=lambda k: f"{k} day" if k == 1 else f"{k} days")
-st.sidebar.caption(f"Target: {target_text(h)}.")
 sel = fc[fc["h"] == h]
 origins = sorted(sel["origin"].unique())
 if not origins:
@@ -445,11 +452,11 @@ def kpi_row():
     wins, total = significant_wins()
     cols = st.columns(4)
     month = lambda d: pd.Timestamp(d).strftime("%b %Y")
-    items = [   # notes kept to one line so the four cards line up
+    items = [   # short labels and numbers, so the four cards line up
         ("Trading days", f"{len(data):,}" if data is not None else "–",
          f"{month(data.index[0])} – {month(data.index[-1])}" if data is not None else ""),
-        ("Forecasts evaluated", f"{n_eval:,}", f"h = {h} · {month(window[0])} – {month(window[1])}"),
-        ("Rolling window", f"{config.WINDOW_LENGTH:,} days", f"re-estimated every {config.REFIT_EVERY} days"),
+        ("Forecasts", f"{n_eval:,}", f"h = {h} · {month(window[0])} – {month(window[1])}"),
+        ("Rolling window", f"{config.WINDOW_LENGTH:,}", f"days · refit every {config.REFIT_EVERY}"),
         ("Significant wins", f"{wins} of {total}" if total else "–", "DM test, 5% level"),
     ]
     for col, (name, value, note) in zip(cols, items):
