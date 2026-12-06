@@ -12,7 +12,7 @@ We forecast daily USD/JPY returns and their volatility out of sample. OLS with l
 
 ## Requirements
 
-- Python 3.14 (tested on [fill in: operating system])
+- Python 3.14 (tested with Python 3.14.3 on Windows 11)
 - The packages in `requirements.txt`
 - No internet connection is needed: the data are included as a dated snapshot in `data/`.
 
@@ -28,10 +28,11 @@ pip install -r requirements.txt
 ## Reproduce all results
 
 ```bash
-python reproduce.py
+python reproduce.py            # full run
+python reproduce.py --eval     # only re-evaluate the saved outputs/forecasts.csv (a few seconds)
 ```
 
-Runtime: about [fill in] minutes on [fill in: computer]. The script loads `data/usdjpy_snapshot.csv`, computes Table 1, re-estimates every model at every forecast origin, writes `outputs/forecasts.csv`, and prints the scoreboards of both races for h = 1 and h = 5. These are the numbers shown in the app and in Tables [fill in] of the report.
+Runtime of the full run: about 1.5 minutes on a Windows 11 laptop. The script loads `data/usdjpy_snapshot.csv`, computes Table 1, writes the estimation-window tables of the models, re-estimates every model along the rolling window, writes `outputs/forecasts.csv`, and prints the scoreboards and further tests of both races for h = 1 and h = 5; the figures are saved to `outputs/figures/` (PNG if `kaleido` is installed, otherwise HTML). These are the numbers shown in the app and in Tables [fill in] of the report.
 
 ## Run the app
 
@@ -58,10 +59,11 @@ The dashboard opens in the browser at `http://localhost:8501`. The sidebar sets 
 
 - Estimation window: first 75% of the sample (2000-01-05 to 2020-02-28, 5,025 days); all model choices use this window only.
 - Evaluation window: last 25% (2020-03-02 to 2026-11-20, 1,675 forecasts at h = 1).
-- Scheme: [fill in: rolling window of N days / expanding window], re-estimated every [fill in] days.
-- Horizons: h = 1 and h = 5. The five-day target is the cumulative log return $r_{t+1} + \dots + r_{t+5}$, and its square is the variance proxy; 1,671 forecasts at h = 5.
+- Scheme: rolling window of the last 1,000 days; models are re-estimated every 20 origins, and in between the last estimates are kept while the data window moves forward one day at a time.
+- Horizons: h = 1 and h = 5. The five-day mean target is the cumulative log return $r_{t+1} + \dots + r_{t+5}$; the variance proxy is the sum of squared returns $r_{t+1}^2 + \dots + r_{t+5}^2$; 1,671 forecasts at h = 5.
+- Models: OLS on the lagged regressors (estimated directly for each horizon); ARIMA(0,0,1), the lowest AIC among the ARMA(p, q) fits with p, q ≤ 3 that converge on the estimation window; GARCH(1,1) with Student-t errors, chosen by BIC on the estimation window.
 - Benchmarks: zero return and historical mean (mean race); 60-day rolling variance and EWMA with λ = 0.94 (volatility race).
-- Evaluation: RMSE, MAE, QLIKE, loss ratios, and Diebold–Mariano tests with HAC variance (h − 1 lags) and the Harvey–Leybourne–Newbold correction, implemented in `core/evaluation.py`.
+- Evaluation: RMSE, MAE, variance RMSE and QLIKE; loss ratios (QLIKE as a difference, because it can be negative); Diebold–Mariano tests with HAC variance (h − 1 lags) and the Harvey–Leybourne–Newbold correction; the Clark–West test for the nested mean models; Mincer–Zarnowitz regressions and the Pesaran–Timmermann direction test. All implemented in `core/evaluation.py`.
 
 ## Project structure
 
@@ -81,6 +83,7 @@ core/
   plots.py             Figures for the app and the report
 data/                  Data snapshot, dropped days, source note
 outputs/               Forecasts, scoreboards and tables written by the code
+  figures/             Report figures written by reproduce.py
 ```
 
 ## Code reuse and AI use

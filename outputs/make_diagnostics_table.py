@@ -12,9 +12,10 @@ data = load_data()
 n_est = config.n_estimation(len(data))
 est = data.iloc[:n_est].copy()
 
-# 2. Fit OLS (h=1) and selected ARIMA(0,0,0) on the estimation window
+# 2. Fit OLS (h=1) and the selected ARIMA (ARIMA_ORDER in core/models_mean.py) on the estimation window
 ols_fit = fit_mean("ols", est, h=1)
 arima_fit = ARIMA(est["r"], order=ARIMA_ORDER).fit()
+arima_name = "ARIMA({},{},{})".format(*ARIMA_ORDER)
 
 rows = []
 
@@ -38,8 +39,8 @@ add_diagnostics("Log Returns (r_t / r_t^2)", "2.4", est["r"], est["r"] ** 2)
 # Section 3.1: OLS residuals
 add_diagnostics("OLS Residuals", "3.1", ols_fit.resid, ols_fit.resid)
 
-# Section 3.2: ARIMA(0,0,0) residuals
-add_diagnostics("ARIMA(0,0,0) Residuals", "3.2", arima_fit.resid, arima_fit.resid)
+# Section 3.2: residuals of the selected ARIMA
+add_diagnostics(f"{arima_name} Residuals", "3.2", arima_fit.resid, arima_fit.resid)
 
 diag_df = pd.DataFrame(rows)
 config.OUTPUTS.mkdir(exist_ok=True)

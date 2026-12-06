@@ -21,22 +21,27 @@ from core.data import load_data
 
 warnings.filterwarnings("ignore")
 
-# Fixed ARIMA order selected on the estimation window (first 75% of the sample)
-ARIMA_ORDER = (0, 0, 0)
+# Fixed ARIMA order: lowest AIC among the candidates whose ML estimation converged, on the
+# estimation window (first 75% of the sample). AIC targets forecast accuracy; BIC selects
+# (0, 0, 0), a constant mean that would duplicate the historical-mean benchmark. The lowest
+# AIC overall, ARMA(2, 3), does not converge and has near-cancelling AR and MA roots on the
+# unit circle, so it is excluded. arima_selection.csv reports AIC, BIC and convergence.
+ARIMA_ORDER = (0, 0, 1)
 
 
 def select_arima_order(est_r, max_p=3, max_q=3):
-    """Select the optimal ARMA(p, 0, q) order on the estimation window by BIC."""
+    """Select the ARMA(p, 0, q) order with the lowest AIC among converged fits on the estimation window."""
     results = []
     for p in range(max_p + 1):
         for q in range(max_q + 1):
             try:
                 res = ARIMA(est_r, order=(p, 0, q)).fit()
-                results.append({"p": p, "d": 0, "q": q, "AIC": res.aic, "BIC": res.bic})
+                results.append({"p": p, "d": 0, "q": q, "AIC": res.aic, "BIC": res.bic,
+                                "converged": bool(res.mle_retvals.get("converged", True))})
             except Exception:
                 continue
-    ic_df = pd.DataFrame(results).sort_values("BIC").reset_index(drop=True)
-    best = ic_df.iloc[0]
+    ic_df = pd.DataFrame(results).sort_values("AIC").reset_index(drop=True)
+    best = ic_df[ic_df["converged"]].iloc[0]
     return (int(best["p"]), 0, int(best["q"])), ic_df
 
 
@@ -130,9 +135,9 @@ def run_estimation_diagnostics():
         "p_value": ols_fit.pvalues.values,
     }).to_csv(config.OUTPUTS / "ols_coefficients.csv", index=False)
 
-    # 3. ARIMA order selection by BIC and residual diagnostics (Section 3.2)
+    # 3. ARIMA order selection by AIC and residual diagnostics (Section 3.2)
     best_order, ic_df = select_arima_order(est["r"], max_p=3, max_q=3)
-    print("=== SECTION 3.2: ARIMA ORDER SELECTION (TOP BY BIC) ===")
+    print("=== SECTION 3.2: ARIMA ORDER SELECTION (TOP BY AIC) ===")
     print(ic_df.head(6).to_string(index=False))
     ic_df.to_csv(config.OUTPUTS / "arima_selection.csv", index=False)
 
