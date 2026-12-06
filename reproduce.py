@@ -6,12 +6,14 @@ Run:  python reproduce.py            full run: estimation tables, forecasts, sco
 Steps
   1. Load data/usdjpy_snapshot.csv and print Table 1 (estimation window).
   2. Estimation-window tables of the mean and variance models (ARIMA selection, OLS and GARCH
-     estimates, diagnostics), written to outputs/.
+     estimates, diagnostics), written to outputs/; Figure 2.4 and the residual diagnostics
+     table (outputs/make_fig24.py, outputs/make_diagnostics_table.py).
   3. Rolling out-of-sample forecasts at every origin, written to outputs/forecasts.csv.
   4. Scoreboards of both races at every horizon (the numbers shown in the app with the full
      evaluation window), further tests, and the report figures, all written to outputs/.
 """
 
+import runpy
 import sys
 import time
 
@@ -37,6 +39,16 @@ def estimation_tables():
             continue
         print(f"\n--- {module.__name__}.run_estimation_diagnostics() ---")
         run()
+
+
+REPORT_SCRIPTS = ("make_fig24.py", "make_diagnostics_table.py")   # A's scripts in outputs/, run unchanged
+
+
+def report_scripts():
+    """Run A's scripts for Figure 2.4 and the residual diagnostics table (diagnostic_tests.csv)."""
+    for name in REPORT_SCRIPTS:
+        print(f"\n--- outputs/{name} ---")
+        runpy.run_path(str(config.OUTPUTS / name), run_name="__main__")
 
 
 def evaluate(forecasts):
@@ -82,6 +94,7 @@ def main():
     else:
         print("\nEstimation-window tables ...")
         estimation_tables()
+        report_scripts()
         print("\nForecasting ...")
         forecasts = run_forecasts(data)
         forecasts.to_csv(config.FORECASTS, index=False)

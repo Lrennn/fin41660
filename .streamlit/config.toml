@@ -1,5 +1,19 @@
+# Warm yellow / coral theme. Model colours in the charts are set in core/plots.py
+# (colour-blind-safe Okabe-Ito palette) and are not affected by this file.
 [theme]
-primaryColor = "#1F3864"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F3F5F9"
-textColor = "#1A1A1A"
+base = "light"
+primaryColor = "#E5533F"              # deep coral: buttons, slider, active tab (white text stays readable)
+backgroundColor = "#FFFCF5"           # warm off-white page
+secondaryBackgroundColor = "#FFF3D1"  # light yellow: inputs, table headers
+textColor = "#222527"
+linkColor = "#C2412F"
+borderColor = "#F0E2C0"
+dataframeHeaderBackgroundColor = "#FFF3D1"
+font = "Urbanist:https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap"
+baseRadius = "large"
+buttonRadius = "full"
+
+[theme.sidebar]
+backgroundColor = "#FFE9A6"           # warm yellow sidebar
+secondaryBackgroundColor = "#FFF6DC"
+borderColor = "#F2D57A"

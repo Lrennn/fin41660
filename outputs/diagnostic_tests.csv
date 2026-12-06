@@ -1,0 +1,4 @@
+Section,Series,ARCH_LM_5_Stat,ARCH_LM_5_pvalue,LjungBox_5_Stat,LjungBox_5_pvalue,LjungBox_10_Stat,LjungBox_10_pvalue
+2.4,Log Returns (r_t / r_t^2),136.9049,8.1358e-28,172.5183,0.0,280.6252,0.0
+3.1,OLS Residuals,129.9418,2.4486e-26,4.9004,0.4282,6.7853,0.7455
+3.2,"ARIMA(0,0,1) Residuals",134.9093,2.1593e-27,2.9905,0.7015,4.6695,0.9121

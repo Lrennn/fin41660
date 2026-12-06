@@ -21,14 +21,6 @@ from core import models_vol as mv
 
 COLUMNS = ["origin", "target", "h", "model", "forecast", "actual"]
 
-# --- DELETE BEFORE SUBMISSION ------------------------------------------------
-# Write run_forecasts below: loop over every origin of the evaluation window
-# (first origin = last row of the estimation window), call fit_mean / predict_mean
-# and fit_vol / predict_vol, record the realised target, and save the six-column
-# table to config.FORECASTS. reproduce.py calls run_forecasts(data).
-# Window scheme, length and refit frequency: config.WINDOW_SCHEME / WINDOW_LENGTH / REFIT_EVERY.
-# -----------------------------------------------------------------------------
-
 # ===========================================================================
 # REPORT 4.2 · HORIZONS: h = 1 (required) and h = 5 (extra credit)
 # ===========================================================================

@@ -16,11 +16,6 @@ SOURCE_NOTE = ROOT / "data" / "SOURCE.txt"
 OUTPUTS = ROOT / "outputs"
 FORECASTS = OUTPUTS / "forecasts.csv"
 
-# --- DELETE BEFORE SUBMISSION ------------------------------------------------
-# Example forecast table used by app.py until outputs/forecasts.csv exists.
-MOCK_FORECASTS = ROOT / "_delete_before_submission" / "mock_forecasts.csv"
-# -----------------------------------------------------------------------------
-
 # Sample split
 EVAL_SHARE = 0.25             # last 25% of days form the evaluation window
 HORIZONS = [1, 5]
