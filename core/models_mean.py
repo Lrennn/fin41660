@@ -82,12 +82,11 @@ def predict_mean(model, fitted, train, h=1):
         return float(fitted.predict(X_pred).iloc[0])
 
     if model == "arima":
+        # Keep the parameters of the last refit but filter the current window, so the forecast
+        # starts from the newest data at every origin. (The rolling window always has the same
+        # length, so comparing lengths cannot tell whether the data have moved on.)
         r_clean = train["r"].dropna().values
-        if len(r_clean) != fitted.nobs:
-            updated = fitted.apply(r_clean)
-            fc = updated.forecast(steps=h)
-        else:
-            fc = fitted.forecast(steps=h)
+        fc = fitted.apply(r_clean).forecast(steps=h)
         return float(np.sum(fc))
 
     raise ValueError(f"Unknown mean model: {model}")

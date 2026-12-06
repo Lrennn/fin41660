@@ -20,27 +20,34 @@ from core import models_mean as mm
 from core import models_vol as mv
 from core.forecast import load_forecasts
 
-INK = "#222527"                           # text colour of the theme (.streamlit/config.toml)
-CORAL = "#E5533F"                         # primary colour of the theme
-WINDOW_SHADE = "rgba(255, 205, 64, 0.35)"  # warm yellow band for the evaluation window
-# A losing score is greyed out rather than shown in red: red is the theme's accent colour.
-LOSES_SHADE = "background-color: rgba(34, 37, 39, 0.07); color: #7A7F84"
+INK = "#1B2333"                           # text colour of the theme (.streamlit/config.toml)
+GOLD = "#B08D57"                          # champagne accent
+WINDOW_SHADE = "rgba(176, 141, 87, 0.16)"  # champagne band for the evaluation window
+LOSES_SHADE = "background-color: rgba(27, 35, 51, 0.06); color: #8A8F99"   # losing score: greyed out
 CARD_CSS = """
 <style>
 [class*="st-key-card_"] {
     background: #FFFFFF;
-    box-shadow: 0 1px 2px rgba(34, 37, 39, 0.05), 0 6px 18px rgba(34, 37, 39, 0.05);
+    box-shadow: 0 1px 2px rgba(27, 35, 51, 0.04), 0 8px 24px rgba(27, 35, 51, 0.06);
+}
+/* serif headings with lining figures ("h = 1" stays on the baseline) */
+h1, h2, h3, h4, h5, h6 { font-variant-numeric: lining-nums; }
+/* KPI cards: small-caps label, accent rule on top */
+[class*="st-key-card_kpi"] { border-top: 3px solid #B08D57 !important; }
+[class*="st-key-card_kpi"] [data-testid="stMetricLabel"] p {
+    text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; color: #6B7280;
 }
 </style>
 """
 HERO_HTML = """
-<div style="background: linear-gradient(115deg, #FFE171 0%, #FFB27A 55%, #FF7162 100%);
-            border-radius: 20px; padding: 26px 30px; color: #222527; margin-bottom: 6px;">
-  <div style="font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-              opacity: 0.75;">USD/JPY · daily · 2000–2026 · FRED</div>
-  <div style="font-size: 2rem; font-weight: 700; line-height: 1.15; margin: 6px 0 8px;">
-    Can any model beat a naive forecast?</div>
-  <div style="font-size: 1rem; max-width: 46rem;">
+<div style="background: linear-gradient(135deg, #18233A 0%, #26395C 100%);
+            border-radius: 14px; padding: 30px 34px; color: #FFFFFF; margin-bottom: 8px;">
+  <div style="font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+              color: #C9A96E;">USD/JPY · daily · 2000–2026 · FRED</div>
+  <div style="font-family: 'Playfair Display', serif; font-size: 2.1rem; font-weight: 600;
+              font-variant-numeric: lining-nums; line-height: 1.2; margin: 10px 0 10px;">Can any model beat a naive forecast?</div>
+  <div style="width: 48px; height: 2px; background: #C9A96E; margin-bottom: 12px;"></div>
+  <div style="font-size: 0.98rem; max-width: 46rem; color: #D5DBE6;">
     OLS and ARIMA race a random walk for the return; GARCH races a rolling variance for its volatility.
     Every forecast is made out of sample, with a rolling window re-estimated along the way.</div>
 </div>
@@ -68,14 +75,11 @@ MODEL_TABLES = {
                         "fits whose estimation converged; BIC is shown for comparison."),
     "arima_coefficients": ("mean", "ARIMA estimates", None),
     "diagnostic_tests": ("mean", "Residual diagnostics: returns, OLS and ARIMA",
-                         "ARCH-LM with 5 lags; Ljung-Box with 5 and 10 lags (on squared returns for the "
-                         "returns row, on the residuals otherwise). Small p-values = structure left over."),
+                         "Returns row: Ljung-Box on squared returns. Small p-values = structure left over."),
     "garch_selection": ("vol", "GARCH specification by BIC", "Lower BIC is better."),
     "garch_coefficients": ("vol", "GARCH estimates", None),
     "garch_diagnostics": ("vol", "GARCH diagnostics on standardised residuals", None),
 }
-# Files in outputs/ that are not estimation-window tables (shown elsewhere or recomputed live).
-NOT_MODEL_TABLES = ("forecasts", "scoreboard", "table1", "further_tests")
 
 # "Beat the model" game
 GAME_ROUNDS = 10
@@ -86,7 +90,6 @@ YOU = "You"
 st.set_page_config(page_title="USD/JPY Forecasting Horserace", layout="wide")
 st.markdown(CARD_CSS, unsafe_allow_html=True)
 st.title("USD/JPY Forecasting Horserace")
-st.caption("OLS, ARIMA and GARCH against naive benchmarks, with genuine out-of-sample forecasts.")
 
 
 @st.cache_data
@@ -167,8 +170,8 @@ else:
     n_eval = n_max
 sel = sel[sel["origin"].isin(origins[-n_eval:])]
 window = (sel["target"].min(), sel["target"].max())
-st.sidebar.caption(f"{n_eval:,} forecasts of targets from {fmt_date(window[0])} to {fmt_date(window[1])}. "
-                   "The full window reproduces the numbers printed by `reproduce.py`.")
+st.sidebar.caption("Keeps the most recent forecasts of the same rolling exercise; the models are not "
+                   "re-selected. The full window gives the numbers of `reproduce.py` and the report.")
 
 
 # ---------------------------------------------------------------------------
@@ -187,8 +190,6 @@ def safe_scoreboard(race):
                                     "They appear here once `python reproduce.py` has written them.")
     try:
         return rows, evaluation.scoreboard(rows, h, race), None
-    except NotImplementedError:
-        return rows, None, ("info", "Not available yet: `core.evaluation.scoreboard()`.")
     except Exception as e:  # keep the dashboard usable if the evaluation fails on some input
         return rows, None, ("error", f"`core.evaluation.scoreboard()` failed: {type(e).__name__}: {e}")
 
@@ -205,20 +206,28 @@ races = {race: safe_scoreboard(race) for race in ("mean", "vol")}
 # Helpers
 # ---------------------------------------------------------------------------
 def compute(make, *args):
-    """Call a function from core; show a note instead of crashing if it is missing or fails."""
+    """Call a function from core; show the error instead of crashing if it fails."""
     name = f"{make.__module__}.{make.__name__}()"
     try:
         return make(*args)
-    except NotImplementedError:
-        st.info(f"Not available yet: `{name}`.")
     except Exception as e:  # keep the dashboard usable if a function fails on some input
         st.error(f"`{name}` failed: {type(e).__name__}: {e}")
     return None
 
 
-def card(name):
-    """A white card (bordered container); the key gives it the CSS class st-key-card_<name>."""
-    return st.container(border=True, key=f"card_{name}")
+def card(name, stretch=False):
+    """A white card (bordered container); the key gives it the CSS class st-key-card_<name>.
+
+    stretch=True fills the height of its column, so cards side by side line up.
+    """
+    return st.container(border=True, key=f"card_{name}", height="stretch" if stretch else "content")
+
+
+def show_chart(fig, key):
+    """Plotly chart on a transparent background, so it sits cleanly on the white card."""
+    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      title_font_family="Inter, sans-serif", title_font_color=INK)
+    st.plotly_chart(fig, key=key)
 
 
 def line_chart(series, title, y_title):
@@ -370,7 +379,7 @@ FURTHER_NOTE = {
 def winner_card(race):
     rows, board, problem = races[race]
     s = SCORE[race]
-    with card(f"winner_{race}"):
+    with card(f"winner_{race}", stretch=True):
         st.markdown(f"#### {RACE_TITLE[race]}")
         if problem:
             show_problem(problem)
@@ -388,25 +397,29 @@ def winner_card(race):
         name, score = label(best[m_col]), best[score_col]
         p = best[p_col] if p_col is not None else np.nan
 
+        def gap(v):
+            return f"{(v - 1) * 100:+.2f}%" if s["kind"] == "ratio" else f"{v:+.4f}"
+
+        # Same layout in both cards: winner, one pill, one sentence, caption.
         if name == bench or not beats(score, s["kind"]):
-            st.metric(f"Winner by {s['loss']}", bench, help="The benchmark has the lowest loss.")
-            st.markdown(f"**No model beats the benchmark ({bench}).**")
             challengers = singles[singles[m_col].map(label) != bench]
-            if not challengers.empty:
+            if challengers.empty:
+                st.metric(f"Winner by {s['loss']}", bench)
+            else:
                 runner = challengers.loc[challengers[score_col].idxmin()]
                 rp = runner[p_col] if p_col is not None else np.nan
+                st.metric(f"Winner by {s['loss']}", bench,
+                          delta=f"Best challenger {label(runner[m_col])}: {gap(runner[score_col])} {s['loss']}",
+                          delta_color="off", delta_arrow="off")
                 sig = f"; {significance(rp)}" if pd.notna(rp) else ""
-                st.markdown(f"Best challenger: {label(runner[m_col])}, "
+                st.markdown(f"No model beats the benchmark. {label(runner[m_col])}: "
                             f"{score_text(runner[score_col], race, bench)}{sig}.")
         else:
-            delta = (f"{(score - 1) * 100:+.2f}% {s['loss']} vs {bench}" if s["kind"] == "ratio"
-                     else f"{score:+.4f} {s['loss']} vs {bench}")
-            st.metric(f"Winner by {s['loss']}", name, delta=delta, delta_color="inverse")
+            st.metric(f"Winner by {s['loss']}", name, delta=f"{gap(score)} {s['loss']} vs {bench}",
+                      delta_color="inverse")
             if pd.notna(p):
                 sig = significance(p)
                 st.markdown(f"{score_text(score, race, bench)}. {sig[0].upper() + sig[1:]}.")
-        st.caption(f"{rows['origin'].nunique():,} forecasts, h = {h}. DM loss: "
-                   f"{'squared error' if race == 'mean' else 'QLIKE'}.")
 
 
 def significant_wins():
@@ -431,17 +444,16 @@ def kpi_row():
     """Headline numbers at the top of the Overview (rule: key metrics first)."""
     wins, total = significant_wins()
     cols = st.columns(4)
-    items = [
+    month = lambda d: pd.Timestamp(d).strftime("%b %Y")
+    items = [   # notes kept to one line so the four cards line up
         ("Trading days", f"{len(data):,}" if data is not None else "–",
-         f"{fmt_date(data.index[0])} to {fmt_date(data.index[-1])}" if data is not None else ""),
-        ("Forecasts evaluated", f"{n_eval:,}", f"h = {h}, {fmt_date(window[0])} to {fmt_date(window[1])}"),
-        ("Forecasters", f"{len(config.MEAN_MODELS) + len(config.VOL_MODELS)}",
-         f"{len(config.MEAN_MODELS)} return · {len(config.VOL_MODELS)} variance"),
-        ("Significant wins", f"{wins} of {total}" if total else "–",
-         "vs benchmark · DM test, 5%"),
+         f"{month(data.index[0])} – {month(data.index[-1])}" if data is not None else ""),
+        ("Forecasts evaluated", f"{n_eval:,}", f"h = {h} · {month(window[0])} – {month(window[1])}"),
+        ("Rolling window", f"{config.WINDOW_LENGTH:,} days", f"re-estimated every {config.REFIT_EVERY} days"),
+        ("Significant wins", f"{wins} of {total}" if total else "–", "DM test, 5% level"),
     ]
     for col, (name, value, note) in zip(cols, items):
-        with col, card(f"kpi_{_norm(name)}"):
+        with col, card(f"kpi_{_norm(name)}", stretch=True):
             st.metric(name, value)
             st.caption(note)
 
@@ -466,8 +478,7 @@ def show_forecast_chart(fig, rows, race):
     if period == "Last year":
         end = rows["origin"].max()
         fig.update_xaxes(range=[end - pd.Timedelta(days=365), end])
-    st.plotly_chart(fig, key=f"fc_{race}")
-    st.caption("Click a name in the legend to show or hide a model; choose “Full window” to see every forecast.")
+    show_chart(fig, key=f"fc_{race}")
 
 
 def race_tab(race):
@@ -489,15 +500,12 @@ def race_tab(race):
             st.caption(f"Benchmark: {label(config.BENCHMARK[race])}. {SCOREBOARD_NOTE[race]}")
             for sentence in verdicts(board, race):
                 st.markdown(f"- {sentence}")
-            st.download_button("Download scoreboard (CSV)", board.to_csv(index=False).encode("utf-8"),
-                               file_name=f"scoreboard_{race}_h{h}_n{n_eval}.csv", mime="text/csv",
-                               key=f"download_{race}")
 
     with card(f"cumloss_{race}"):
         st.subheader("Cumulative loss differential")
         fig = compute(plots.plot_cum_loss_diff, rows, h, race)
         if fig is not None:
-            st.plotly_chart(fig, key=f"cum_{race}")
+            show_chart(fig, key=f"cum_{race}")
 
     with card(f"forecasts_{race}"):
         st.subheader("Forecasts against realised values")
@@ -544,12 +552,7 @@ def models_tab():
             if note:
                 st.caption(note)
 
-    others = sorted(p for p in config.OUTPUTS.glob("*.csv")
-                    if p.stem not in shown and not p.stem.startswith(NOT_MODEL_TABLES))
-    for p in others:
-        st.markdown(f"**{p.stem.replace('_', ' ').capitalize()}**")
-        st.dataframe(read_csv(p).style.format(precision=4), hide_index=True, placeholder="–")
-    if not shown and not others:
+    if not shown:
         st.info("No estimation-window tables in outputs/ yet. Run `python reproduce.py`.")
 
 
@@ -624,7 +627,7 @@ def save_score(scores, rounds):
 def history_chart(origin):
     pos = data.index.get_loc(origin)
     hist = data["r"].iloc[max(0, pos - HISTORY_DAYS + 1): pos + 1]
-    colors = [INK] * (len(hist) - 1) + [CORAL]      # today's return in the accent colour
+    colors = [INK] * (len(hist) - 1) + [GOLD]      # today's return in the accent colour
     fig = go.Figure(go.Bar(x=np.arange(-len(hist) + 1, 1), y=hist.values, marker_color=colors,
                            hovertemplate="Day %{x}<br>%{y:.3f}%<extra></extra>"))
     fig.update_layout(height=300, showlegend=False, margin=dict(l=10, r=10, t=10, b=10),
@@ -653,7 +656,7 @@ def game_tab():
         row = table.loc[origin]
         st.markdown(f"**Round {i + 1} of {len(rounds)}**")
         fig, hist = history_chart(origin)
-        st.plotly_chart(fig, key=f"game_hist_{i}")
+        show_chart(fig, key=f"game_hist_{i}")
         st.caption(f"Last {len(hist)} days: mean {hist.mean():.3f}%, standard deviation {hist.std():.3f}%; "
                    f"today's return {hist.iloc[-1]:.3f}%.")
 
@@ -699,111 +702,23 @@ def game_tab():
     else:
         st.dataframe(lb.sort_values("Ratio to random walk").head(10).style.format(precision=3, subset=[
             c for c in lb.columns if lb[c].dtype.kind == "f"]), hide_index=True, placeholder="–")
-        st.caption("Ranked by RMSE relative to the random walk on the same rounds, "
-                   "so players who drew calm or volatile days are compared fairly.")
-
-
-# ---------------------------------------------------------------------------
-# Method: forecast design, models, losses and tests (as implemented in core/)
-# ---------------------------------------------------------------------------
-def method_tab():
-    if data is not None:
-        n_est = config.n_estimation(len(data))
-        split = (f"estimation window {fmt_date(data.index[0])} to {fmt_date(data.index[n_est - 1])} "
-                 f"({n_est:,} days), evaluation window the remaining {len(data) - n_est:,} days")
-    else:
-        split = f"estimation window = first {1 - config.EVAL_SHARE:.0%} of the sample"
-    scheme = (f"a rolling window of the last {config.WINDOW_LENGTH:,} days" if config.WINDOW_SCHEME == "rolling"
-              else "an expanding window")
-    p, _, q = mm.ARIMA_ORDER
-
-    st.subheader("Forecast design")
-    st.markdown(
-        f"- Sample split: {split}. The ARIMA order and the GARCH specification are chosen on the "
-        "estimation window only and then kept fixed.\n"
-        f"- At every forecast origin $t$ the models use {scheme}, up to and including day $t$. They are "
-        f"re-estimated every {config.REFIT_EVERY} origins; in between, the last estimates are kept and "
-        "only the data window moves forward.\n"
-        f"- Horizons $h \\in \\{{{', '.join(map(str, config.HORIZONS))}\\}}$, with cumulative targets:")
-    st.latex(r"r_{t+1:t+h} = \sum_{j=1}^{h} r_{t+j}, \qquad RV_{t+1:t+h} = \sum_{j=1}^{h} r_{t+j}^{2},"
-             r"\qquad r_t = 100 \ln(S_t / S_{t-1})")
-
-    st.subheader("Mean race")
-    st.markdown("OLS, estimated directly for each horizon, with regressors known at the noon fixing of day "
-                "$t$ (changes between the US closes of days $t-2$ and $t-1$) and HAC standard errors:")
-    st.latex(r"r_{t+1:t+h} = \beta_0 + \beta_1 \Delta y_t + \beta_2 \Delta \mathrm{VIX}_t + \varepsilon_{t+1:t+h}")
-    st.markdown(f"ARIMA$(p, 0, q)$ on daily returns, $p, q \\le 3$. The order with the lowest AIC among the "
-                f"fits that converge on the estimation window is **ARIMA({p}, 0, {q})**. The $h$-day "
-                "forecast is the sum of the $h$ forecasts.")
-    st.latex(r"\phi(L)(r_t - \mu) = \theta(L)\,\varepsilon_t")
-    if (p, q) == (0, 0):
-        st.caption("With p = q = 0 the ARIMA model is a constant mean, estimated by maximum likelihood "
-                   "on each rolling window; it is therefore close to the historical-mean benchmark.")
-    st.markdown("Benchmarks: random walk (zero return), $\\hat r_{t+1:t+h} = 0$, and the historical mean of "
-                "the rolling window, $\\hat r_{t+1:t+h} = h\\,\\bar r_t$.")
-
-    st.subheader("Volatility race")
-    st.markdown(f"BIC on the estimation window selects **{mv.GARCH_NAME}** with a zero mean "
-                "(the six candidates are on the Models tab).")
-    if mv.GARCH_SPEC["vol"] == "GARCH" and mv.GARCH_SPEC["o"] == 0:
-        dist = r"z_t \sim \text{standardised } t_\nu" if mv.GARCH_SPEC["dist"] == "t" else r"z_t \sim N(0,1)"
-        st.latex(r"r_t = \varepsilon_t = \sigma_t z_t,\quad "
-                 r"\sigma_t^2 = \omega + \alpha\,\varepsilon_{t-1}^2 + \beta\,\sigma_{t-1}^2,\quad " + dist)
-    st.markdown("The $h$-day forecast is $\\sum_{j=1}^{h} \\hat\\sigma^2_{t+j|t}$. Benchmarks: zero-mean "
-                f"{mv.ROLL_WINDOW}-day rolling variance and EWMA, each multiplied by $h$:")
-    st.latex(rf"\hat\sigma^2_{{t+1}} = \frac{{1}}{{{mv.ROLL_WINDOW}}}\sum_{{j=0}}^{{{mv.ROLL_WINDOW - 1}}} "
-             rf"r_{{t-j}}^2, \qquad \hat\sigma^2_{{t+1}} = \lambda\,\hat\sigma^2_{{t}} + (1-\lambda)\,r_t^2,"
-             rf"\ \lambda = {mv.EWMA_LAMBDA}")
-
-    st.subheader("Loss functions")
-    st.latex(r"\mathrm{RMSE} = \sqrt{\tfrac{1}{T}\textstyle\sum_t e_t^2},\quad "
-             r"\mathrm{MAE} = \tfrac{1}{T}\textstyle\sum_t |e_t|,\quad e_t = r_{t+1:t+h} - \hat r_{t+1:t+h}")
-    st.latex(r"\mathrm{RMSE}_{\mathrm{var}} = \sqrt{\tfrac{1}{T}\textstyle\sum_t (RV_{t+1:t+h} - \hat\sigma^2_t)^2},"
-             r"\quad \mathrm{QLIKE} = \tfrac{1}{T}\textstyle\sum_t \left(\ln\hat\sigma^2_t + "
-             r"\frac{RV_{t+1:t+h}}{\hat\sigma^2_t}\right)")
-    st.markdown("Loss ratio = model loss / benchmark loss; a ratio above one means the model loses to the "
-                "naive forecast. QLIKE can be negative, so the volatility race reports the QLIKE "
-                "difference (model − benchmark) instead of a ratio.")
-
-    st.subheader("Diebold–Mariano test")
-    st.latex(r"d_t = L(e^{\mathrm{model}}_t) - L(e^{\mathrm{bench}}_t),\qquad "
-             r"\mathrm{DM} = \frac{\bar d}{\sqrt{\hat\omega / T}},\qquad "
-             r"\hat\omega = \hat\gamma_0 + 2\sum_{k=1}^{h-1}\hat\gamma_k")
-    st.latex(r"\mathrm{DM}^{*} = \mathrm{DM}\,\sqrt{\frac{T + 1 - 2h + h(h-1)/T}{T}}\ \sim\ t_{T-1}")
-    st.markdown("$H_0$: equal predictive accuracy, $E[d_t] = 0$, tested two-sided. $\\hat\\gamma_k$ are "
-                "autocovariances of $d_t$; $h-1$ lags because $h$-step errors overlap (Bartlett weights if the "
-                "equal-weight estimate is not positive). $L$ is the squared error in the mean race and QLIKE in "
-                "the volatility race. A negative statistic favours the model. DM$^*$ is the "
-                "Harvey–Leybourne–Newbold small-sample correction.")
-
-    st.subheader("Clark–West test (mean race)")
-    st.latex(r"f_t = (e^{\mathrm{bench}}_t)^2 - \left[(e^{\mathrm{model}}_t)^2 - "
-             r"(\hat r^{\mathrm{bench}}_t - \hat r^{\mathrm{model}}_t)^2\right],\qquad "
-             r"\mathrm{CW} = \frac{\bar f}{\sqrt{\hat\omega_f / T}} \sim N(0, 1)")
-    st.markdown("Every mean model nests the zero forecast, and the DM test is undersized for nested models. "
-                "The Clark–West test adjusts for this; it is one-sided, and a positive statistic favours the model.")
 
 
 # ---------------------------------------------------------------------------
 # Tabs
 # ---------------------------------------------------------------------------
 (tab_overview, tab_data, tab_models, tab_mean, tab_vol,
- tab_game, tab_method) = st.tabs(["Overview", "Data", "Models", "Mean race", "Volatility race",
-                                  "Beat the model", "Method"])
+ tab_game) = st.tabs(["Overview", "Data", "Models", "Mean race", "Volatility race", "Beat the model"])
 
 with tab_overview:
     st.markdown(HERO_HTML, unsafe_allow_html=True)
     kpi_row()
-    st.markdown(f"Who wins at **h = {h}** over the selected evaluation window "
-                f"({fmt_date(window[0])} to {fmt_date(window[1])}, {n_eval:,} forecasts)? "
-                f"Target: {target_text(h)}.")
+    st.subheader(f"Who wins at h = {h}?")
     col_mean, col_vol = st.columns(2)
     with col_mean:
         winner_card("mean")
     with col_vol:
         winner_card("vol")
-    st.caption("Details, all models, the plots and further tests are on the race tabs. Change the horizon or "
-               "the window in the sidebar and every number updates.")
 
 with tab_data:
     if data is not None:
@@ -818,12 +733,12 @@ with tab_data:
             f"{n_eval:,} forecasts at h = {h}."
         )
         with card("level"):
-            st.plotly_chart(line_chart(data["DEXJPUS"], "USD/JPY (yen per dollar)", "JPY per USD"), key="level")
+            show_chart(line_chart(data["DEXJPUS"], "USD/JPY (yen per dollar)", "JPY per USD"), key="level")
         with card("returns"):
-            st.plotly_chart(line_chart(data["r"], "Daily log returns (%)", "%"), key="returns")
+            show_chart(line_chart(data["r"], "Daily log returns (%)", "%"), key="returns")
         with st.expander("Regressors of the OLS model (dated t − 1)"):
-            st.plotly_chart(line_chart(data["dy2"], "Change in the US 2-year yield (bp)", "bp"), key="dy2")
-            st.plotly_chart(line_chart(data["dvix"], "Change in the VIX (points)", "points"), key="dvix")
+            show_chart(line_chart(data["dy2"], "Change in the US 2-year yield (bp)", "bp"), key="dy2")
+            show_chart(line_chart(data["dvix"], "Change in the VIX (points)", "points"), key="dvix")
     else:
         st.info("Data snapshot not found. Run `python -m core.data`.")
 
@@ -846,6 +761,3 @@ with tab_vol:
 
 with tab_game:
     game_tab()
-
-with tab_method:
-    method_tab()

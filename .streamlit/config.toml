@@ -1,19 +1,26 @@
-# Warm yellow / coral theme. Model colours in the charts are set in core/plots.py
+# Navy / champagne theme. Model colours in the charts are set in core/plots.py
 # (colour-blind-safe Okabe-Ito palette) and are not affected by this file.
 [theme]
 base = "light"
-primaryColor = "#E5533F"              # deep coral: buttons, slider, active tab (white text stays readable)
-backgroundColor = "#FFFCF5"           # warm off-white page
-secondaryBackgroundColor = "#FFF3D1"  # light yellow: inputs, table headers
-textColor = "#222527"
-linkColor = "#C2412F"
-borderColor = "#F0E2C0"
-dataframeHeaderBackgroundColor = "#FFF3D1"
-font = "Urbanist:https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&display=swap"
-baseRadius = "large"
-buttonRadius = "full"
+primaryColor = "#1F3A5F"              # deep navy: buttons, slider, active tab
+backgroundColor = "#F6F4EF"           # warm stone page
+secondaryBackgroundColor = "#EDE9E0"  # inputs
+textColor = "#1B2333"
+linkColor = "#8A6A3B"
+borderColor = "#E3DED3"
+dataframeHeaderBackgroundColor = "#F3F0E8"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Playfair Display:https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&display=swap"
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+baseRadius = "medium"
+buttonRadius = "medium"
+
+[client]
+toolbarMode = "minimal"               # hide Streamlit's developer toolbar ("Deploy" button)
 
 [theme.sidebar]
-backgroundColor = "#FFE9A6"           # warm yellow sidebar
-secondaryBackgroundColor = "#FFF6DC"
-borderColor = "#F2D57A"
+backgroundColor = "#18233A"           # midnight navy sidebar
+secondaryBackgroundColor = "#22304C"
+textColor = "#E9E4D8"
+primaryColor = "#C9A96E"              # champagne accent on the dark sidebar
+borderColor = "#2E3C5A"

@@ -32,7 +32,7 @@ python reproduce.py            # full run
 python reproduce.py --eval     # only re-evaluate the saved outputs/forecasts.csv (a few seconds)
 ```
 
-Runtime of the full run: about 1.5 minutes on a Windows 11 laptop. The script loads `data/usdjpy_snapshot.csv`, computes Table 1, writes the estimation-window tables of the models, Figure 2.4 and the residual diagnostics table (`outputs/make_fig24.py`, `outputs/make_diagnostics_table.py`), re-estimates every model along the rolling window, writes `outputs/forecasts.csv`, and prints the scoreboards and further tests of both races for h = 1 and h = 5; the figures are saved to `outputs/figures/` (PNG if `kaleido` is installed, otherwise HTML). These are the numbers shown in the app and in Tables [fill in] of the report.
+Runtime of the full run: one to two minutes on a Windows 11 laptop. The script loads `data/usdjpy_snapshot.csv`, computes Table 1, writes the estimation-window tables of the models, Figure 2.4 and the residual diagnostics table (`core/make_fig24.py`, `core/make_diagnostics_table.py`), re-estimates every model along the rolling window, writes `outputs/forecasts.csv`, and prints the scoreboards and further tests of both races for h = 1 and h = 5; the figures are saved to `outputs/figures/` (PNG if `kaleido` is installed, otherwise HTML). These are the numbers shown in the app and in Tables [fill in] of the report.
 
 ## Run the app
 
@@ -81,11 +81,11 @@ core/
   forecast.py          Rolling forecast loop
   evaluation.py        Losses, loss ratios, Diebold–Mariano tests, scoreboards
   plots.py             Figures for the app and the report
-data/                  Data snapshot, dropped days, source note
-outputs/               Forecasts, scoreboards and tables written by the code
-  figures/             Report figures written by reproduce.py
   make_fig24.py        Figure 2.4 (price, returns, ACF of squared returns); run by reproduce.py
-  make_diagnostics_table.py  Residual diagnostics table; run by reproduce.py
+  make_diagnostics_table.py  Residual diagnostics of returns, OLS and ARIMA; run by reproduce.py
+data/                  Data snapshot, dropped days, source note
+outputs/               Results only: forecasts, scoreboards and tables written by the code
+  figures/             Report figures written by reproduce.py
 ```
 
 ## Code reuse and AI use

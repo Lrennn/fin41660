@@ -39,7 +39,11 @@ def plot_forecasts(forecasts, h, race):
     """Forecasts of every model in `race` against realised values over the evaluation window."""
     wide = wide_table(forecasts, h, RACE_MODELS[race])
     fig = go.Figure()
-    actual_name = "Realised return" if race == "mean" else "Realised squared return (proxy)"
+    if race == "mean":
+        actual_name = "Realised return" if h == 1 else f"Realised {h}-day return"
+    else:
+        actual_name = ("Realised squared return (proxy)" if h == 1
+                       else f"Realised sum of {h} squared returns (proxy)")
     fig.add_trace(go.Scatter(x=wide.index, y=wide["actual"], name=actual_name, mode="lines",
                              line=dict(color=ACTUAL_COLOR, width=1)))
     for m in RACE_MODELS[race]:
@@ -50,11 +54,19 @@ def plot_forecasts(forecasts, h, race):
     if race == "mean":
         title, unit = f"Forecasts of the {target} against realised values (h = {h})", "%"
     else:
-        title, unit = f"Variance forecasts of the {target} against the squared return (h = {h})", "%²"
-        # Squared returns have a few huge spikes; cap the axis so the forecasts stay visible.
+        proxy = "squared return" if h == 1 else f"sum of {h} squared returns"
+        title, unit = f"Variance forecasts of the {target} against the realised {proxy} (h = {h})", "%²"
+        # Squared returns have a few huge spikes; cap the axis so the forecasts stay visible,
+        # and say how many realised values lie above the visible range.
         cap = float(wide["actual"].quantile(0.99))
-        top = max(cap, float(wide[[m for m in RACE_MODELS[race] if m in wide.columns]].max().max()))
-        fig.update_yaxes(range=[0, 1.05 * top])
+        top = 1.05 * max(cap, float(wide[[m for m in RACE_MODELS[race] if m in wide.columns]].max().max()))
+        fig.update_yaxes(range=[0, top])
+        n_off = int((wide["actual"] > top).sum())
+        if n_off:
+            fig.add_annotation(text=f"Axis capped: {n_off} realised values above {top:.1f} not shown in full",
+                               xref="paper", yref="paper", x=0.99, y=0.98, xanchor="right", yanchor="top",
+                               showarrow=False, font=dict(size=11, color="#6B7280"),
+                               bgcolor="rgba(255,255,255,0.85)")
     return _layout(fig, title, unit)
 
 
