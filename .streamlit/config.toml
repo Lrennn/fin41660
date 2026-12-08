@@ -1,26 +1,27 @@
-# Navy / champagne theme. Model colours in the charts are set in core/plots.py
-# (colour-blind-safe Okabe-Ito palette) and are not affected by this file.
+# Modern macOS-style theme: white content on a light grey page (painted by app.py), one blue
+# accent. Model colours in the charts are set in core/plots.py (colour-blind-safe Okabe-Ito
+# palette) and are not affected by this file.
 [theme]
 base = "light"
-primaryColor = "#1F3A5F"              # deep navy: buttons, slider, active tab
-backgroundColor = "#F6F4EF"           # warm stone page
-secondaryBackgroundColor = "#EDE9E0"  # inputs
-textColor = "#1B2333"
-linkColor = "#8A6A3B"
-borderColor = "#E3DED3"
-dataframeHeaderBackgroundColor = "#F3F0E8"
+primaryColor = "#0066CC"              # blue accent: buttons, slider, radio, focus (5.6:1 on white)
+backgroundColor = "#FFFFFF"           # white content (cards, tables); the grey page is painted by app.py
+secondaryBackgroundColor = "#F5F5F7"  # light grey fills of inputs
+textColor = "#1D1D1F"                 # 16.8:1 on white, 15.5:1 on the grey page
+linkColor = "#0066CC"
+borderColor = "#D2D2D7"
+showWidgetBorder = true
+dataframeHeaderBackgroundColor = "#F5F5F7"
 font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-headingFont = "Playfair Display:https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&display=swap"
-headingFontWeights = [600, 600, 600, 600, 600, 600]
-baseRadius = "medium"
-buttonRadius = "medium"
+headingFontWeights = [700, 700, 600, 600, 600, 600]
+baseRadius = "0.625rem"
+buttonRadius = "0.5rem"
 
 [client]
 toolbarMode = "minimal"               # hide Streamlit's developer toolbar ("Deploy" button)
 
 [theme.sidebar]
-backgroundColor = "#18233A"           # midnight navy sidebar
-secondaryBackgroundColor = "#22304C"
-textColor = "#E9E4D8"
-primaryColor = "#C9A96E"              # champagne accent on the dark sidebar
-borderColor = "#2E3C5A"
+backgroundColor = "#EDEDF0"           # light grey sidebar
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1D1D1F"
+primaryColor = "#0066CC"
+borderColor = "#D2D2D7"

@@ -6,6 +6,7 @@ The app reads the forecasts written by reproduce.py and recomputes every scorebo
 and test with core.evaluation, so its numbers match reproduce.py by construction.
 """
 
+import html
 import math
 import re
 from datetime import date
@@ -20,23 +21,65 @@ from core import models_mean as mm
 from core import models_vol as mv
 from core.forecast import load_forecasts
 
-INK = "#1B2333"                           # text colour of the theme (.streamlit/config.toml)
-GOLD = "#B08D57"                          # champagne accent
-WINDOW_SHADE = "rgba(176, 141, 87, 0.16)"  # champagne band for the evaluation window
-LOSES_SHADE = "background-color: rgba(27, 35, 51, 0.06); color: #8A8F99"   # losing score: greyed out
+INK = "#1D1D1F"                           # text colour of the theme (.streamlit/config.toml)
+ACCENT = "#0066CC"                        # blue accent of the theme
+WINDOW_SHADE = "rgba(0, 102, 204, 0.08)"  # light blue band for the evaluation window
+LOSES_SHADE = "background-color: #F2F2F4; color: #636366"   # losing score: greyed out, 5.4:1
+# Modern macOS look: light grey page, white rounded cards, a segmented control for the tabs and
+# one blue accent. Only the appearance changes; every control is Streamlit's own. Headings use
+# the system font on Apple devices (SF Pro) and Inter elsewhere.
+SYSTEM_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif'
 CARD_CSS = """
 <style>
+/* Light grey page behind the cards (the theme background stays white, so tables and fields
+   inside the cards are white) */
+[data-testid="stAppViewContainer"], [data-testid="stHeader"] { background: #F5F5F7; }
+h1, h2, h3, h4, h5, h6 { font-family: SYSTEM_FONT !important; letter-spacing: -0.015em;
+                         font-variant-numeric: lining-nums; }
+/* Cards: white, rounded, a hairline edge and a soft shadow */
 [class*="st-key-card_"] {
     background: #FFFFFF;
-    box-shadow: 0 1px 2px rgba(27, 35, 51, 0.04), 0 8px 24px rgba(27, 35, 51, 0.06);
+    border: 1px solid rgba(0, 0, 0, 0.06) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.05);
+    padding: 18px 20px !important;
 }
-/* serif headings with lining figures ("h = 1" stays on the baseline) */
-h1, h2, h3, h4, h5, h6 { font-variant-numeric: lining-nums; }
+.card-title { font-family: SYSTEM_FONT; font-weight: 600; font-size: 1.0625rem; line-height: 1.3;
+              letter-spacing: -0.01em; color: #1D1D1F; }
+.hero-question { font-family: SYSTEM_FONT; font-weight: 700; font-size: 2rem; line-height: 1.15;
+                 letter-spacing: -0.025em; color: #1D1D1F; margin: 2px 0 10px; }
+.hero-text { font-size: 1.05rem; color: #636366; max-width: 48rem; }
+/* KPI cards: small grey label above a large number */
+[class*="st-key-card_kpi"] [data-testid="stMetricLabel"] p {
+    font-size: 0.8rem; font-weight: 500; color: #636366;
+}
+/* Tabs as a segmented control: grey track, the selected segment raised in white */
+[role="tablist"] { background: #E8E8ED; border-radius: 10px; padding: 3px; gap: 2px;
+                   width: fit-content; max-width: 100%; overflow-x: auto; }
+[role="tablist"]::after, [data-testid="stTab"] .react-aria-SelectionIndicator { display: none; }
+[data-testid="stTab"] { height: 32px; padding: 0 14px !important; border-radius: 8px;
+                        background: transparent; transition: background 0.15s; }
+[data-testid="stTab"] p { color: #1D1D1F !important; font-weight: 500; }
+[data-testid="stTab"]:hover { background: rgba(0, 0, 0, 0.05); }
+[data-testid="stTab"][aria-selected="true"] {
+    background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+[data-testid="stTab"][aria-selected="true"] p { font-weight: 600; }
+[data-testid="stTab"]:focus-visible { outline: 2px solid #0066CC; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { [data-testid="stTab"] { transition: none; } }
+/* Disclosure areas and the sidebar edge */
+[data-testid="stExpander"] details { background: #FFFFFF; border: 1px solid rgba(0, 0, 0, 0.08);
+                                     border-radius: 12px; }
+[data-testid="stSidebar"] { border-right: 1px solid rgba(0, 0, 0, 0.08); }
+/* Secondary text: Streamlit fades captions to 60% opacity, which falls below 4.5:1; a solid
+   grey instead gives 5.9:1 on the cards and 5.0:1 or better on the grey surfaces */
+[data-testid="stCaptionContainer"] { opacity: 1 !important; color: #636366 !important; }
+[data-testid="stCaptionContainer"] p { color: #636366 !important; }
 /* metrics: long values, labels and deltas wrap instead of being cut off with "…" on narrow screens */
 [data-testid="stMetricValue"] *, [data-testid="stMetricLabel"] *, [data-testid="stMetricDelta"] * {
     white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
 }
-[data-testid="stMetricValue"] { line-height: 1.2; }
+[data-testid="stMetricValue"] { line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
 [class*="st-key-card_winner"] [data-testid="stMetricValue"] { font-size: 2.1rem; }
 /* KPI cards line up row by row: the number stays on one line (its font shrinks with the
    window); on narrower windows every label gets room for two lines, wrapped or not */
@@ -45,31 +88,18 @@ h1, h2, h3, h4, h5, h6 { font-variant-numeric: lining-nums; }
 @media (max-width: 1300px) {
     [class*="st-key-card_kpi"] [data-testid="stMetricLabel"] { min-height: 2.6em; align-items: flex-start; }
     [class*="st-key-card_kpi"] [data-testid="stMetricLabel"] p {
-        word-break: normal !important; overflow-wrap: normal !important; letter-spacing: 0.03em !important;
+        word-break: normal !important; overflow-wrap: normal !important;
     }
 }
-/* KPI cards: small-caps label, accent rule on top */
-[class*="st-key-card_kpi"] { border-top: 3px solid #B08D57 !important; }
-[class*="st-key-card_kpi"] [data-testid="stMetricLabel"] p {
-    text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; color: #6B7280;
-}
 </style>
-"""
-HERO_HTML = """
-<div style="background: linear-gradient(135deg, #18233A 0%, #26395C 100%);
-            border-radius: 14px; padding: 30px 34px; color: #FFFFFF; margin-bottom: 8px;">
-  <div style="font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
-              color: #C9A96E;">USD/JPY · daily · 2000–2026 · FRED</div>
-  <div style="font-family: 'Playfair Display', serif; font-size: 2.1rem; font-weight: 600;
-              font-variant-numeric: lining-nums; line-height: 1.2; margin: 10px 0 10px;">Can any model beat a naive forecast?</div>
-  <div style="width: 48px; height: 2px; background: #C9A96E; margin-bottom: 12px;"></div>
-  <div style="font-size: 0.98rem; max-width: 46rem; color: #D5DBE6;">
-    OLS and ARIMA race a random walk for the return; GARCH races a rolling variance for its volatility.
-    Every forecast is made out of sample, with a rolling window re-estimated along the way.</div>
-</div>
-"""
-ALPHA = 0.05
-RACE_NAME = {"mean": "mean", "vol": "volatility"}
+""".replace("SYSTEM_FONT", SYSTEM_FONT)
+READ_ME = (
+    '<div class="hero-question">Can any model beat a naive forecast?</div>'
+    '<div class="hero-text">OLS and ARIMA race a random walk for the return; GARCH races a rolling variance '
+    "for its volatility. Every forecast is made out of sample, with a rolling window re-estimated along "
+    "the way.</div>"
+)
+ALPHA = evaluation.ALPHA   # significance level, set once in core/evaluation.py
 RACE_TITLE = {"mean": "Mean race", "vol": "Volatility race"}
 # How each race scores a model against its benchmark, using the loss of the DM test
 # (core/evaluation.py): the RMSE ratio in the mean race (squared-error DM test) and the
@@ -125,8 +155,6 @@ def read_csv(path, **kwargs):
 
 def snapshot_date():
     """Retrieval date recorded in data/SOURCE.txt, or None."""
-    if not config.SOURCE_NOTE.exists():
-        return None
     m = re.search(r"Snapshot date:\s*(\S+)", config.SOURCE_NOTE.read_text(encoding="utf-8"))
     return m.group(1) if m else None
 
@@ -146,35 +174,19 @@ def fmt_date(ts):
 # ---------------------------------------------------------------------------
 # Data, forecasts and sidebar controls
 # ---------------------------------------------------------------------------
-data = read_csv(config.SNAPSHOT, index_col=0, parse_dates=True) if config.SNAPSHOT.exists() else None
-
-path = config.FORECASTS
-if not path.exists():
-    st.error("No forecast table found. Run `python reproduce.py` first.")
+if not (config.SNAPSHOT.exists() and config.FORECASTS.exists()):
+    st.error("Data snapshot or forecast table not found. Run `python reproduce.py` first.")
     st.stop()
-
-try:
-    fc = cached_forecasts(str(path), path.stat().st_mtime)
-except ValueError as e:
-    st.error(f"The forecast table has the wrong format: {e}")
-    st.stop()
+data = read_csv(config.SNAPSHOT, index_col=0, parse_dates=True)
+fc = cached_forecasts(str(config.FORECASTS), config.FORECASTS.stat().st_mtime)
 
 st.sidebar.header("Controls")
 h = st.sidebar.radio("Forecast horizon", config.HORIZONS,
                      format_func=lambda k: f"{k} day" if k == 1 else f"{k} days")
 sel = fc[fc["h"] == h]
 origins = sorted(sel["origin"].unique())
-if not origins:
-    st.error(f"No forecasts for h = {h}.")
-    st.stop()
-
-n_max = len(origins)
-n_min = min(250, n_max)  # the brief requires at least 250 daily forecasts
-if n_max > n_min:
-    n_eval = st.sidebar.slider("Evaluation window (most recent forecasts)",
-                               min_value=n_min, max_value=n_max, value=n_max)
-else:
-    n_eval = n_max
+n_eval = st.sidebar.slider("Evaluation window (most recent forecasts)",   # the brief requires at least
+                           min_value=250, max_value=len(origins), value=len(origins))   # 250 forecasts
 sel = sel[sel["origin"].isin(origins[-n_eval:])]
 window = (sel["target"].min(), sel["target"].max())
 st.sidebar.caption("Keeps the most recent forecasts of the same rolling exercise; the models are not "
@@ -189,39 +201,12 @@ def race_rows(race):
     return sel[sel["model"].isin(models)]
 
 
-def safe_scoreboard(race):
-    """Return (rows, board, problem); problem = (kind, message) when no board is available."""
-    rows = race_rows(race)
-    if rows.empty:
-        return rows, None, ("info", f"No {RACE_NAME[race]}-race forecasts at h = {h} yet. "
-                                    "They appear here once `python reproduce.py` has written them.")
-    try:
-        return rows, evaluation.scoreboard(rows, h, race), None
-    except Exception as e:  # keep the dashboard usable if the evaluation fails on some input
-        return rows, None, ("error", f"`core.evaluation.scoreboard()` failed: {type(e).__name__}: {e}")
-
-
-def show_problem(problem):
-    kind, message = problem
-    (st.error if kind == "error" else st.info)(message)
-
-
-races = {race: safe_scoreboard(race) for race in ("mean", "vol")}
+races = {race: (race_rows(race), evaluation.scoreboard(race_rows(race), h, race)) for race in ("mean", "vol")}
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-def compute(make, *args):
-    """Call a function from core; show the error instead of crashing if it fails."""
-    name = f"{make.__module__}.{make.__name__}()"
-    try:
-        return make(*args)
-    except Exception as e:  # keep the dashboard usable if a function fails on some input
-        st.error(f"`{name}` failed: {type(e).__name__}: {e}")
-    return None
-
-
 def card(name, stretch=False):
     """A white card (bordered container); the key gives it the CSS class st-key-card_<name>.
 
@@ -230,15 +215,23 @@ def card(name, stretch=False):
     return st.container(border=True, key=f"card_{name}", height="stretch" if stretch else "content")
 
 
+def card_title(text):
+    """Title at the top of a card."""
+    st.markdown(f'<div class="card-title" role="heading" aria-level="3">{html.escape(text)}</div>',
+                unsafe_allow_html=True)
+
+
 def show_chart(fig, key):
     """Plotly chart on a transparent background, so it sits cleanly on the white card."""
     fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      font_family="Inter, sans-serif", font_color=INK,
+                      xaxis_title_font_color=INK, yaxis_title_font_color=INK,
                       title_font_family="Inter, sans-serif", title_font_color=INK)
     st.plotly_chart(fig, key=key)
 
 
 def line_chart(series, title, y_title):
-    """Single-series time-series chart with the selected evaluation window shaded yellow."""
+    """Single-series time-series chart with the selected evaluation window shaded."""
     fig = go.Figure(go.Scatter(
         x=series.index, y=series.values, mode="lines",
         line=dict(color=INK, width=1.1),
@@ -247,25 +240,8 @@ def line_chart(series, title, y_title):
     fig.add_vrect(x0=window[0], x1=window[1], fillcolor=WINDOW_SHADE, line_width=0, layer="below",
                   annotation_text="Evaluation window", annotation_position="top left")
     fig.update_layout(title=title, yaxis_title=y_title, height=320, showlegend=False,
-                      hovermode="x", margin=dict(l=10, r=10, t=50, b=10))
+                      hovermode="x", margin=dict(l=10, r=10, t=50 if title else 30, b=10))
     return fig
-
-
-def _norm(name):
-    return re.sub(r"[^a-z0-9]", "", str(name).lower())
-
-
-def find_col(board, *names):
-    """Column of `board` matching one of `names`, ignoring case, spaces and punctuation."""
-    cols = {_norm(c): c for c in board.columns}
-    for n in names:
-        if _norm(n) in cols:
-            return cols[_norm(n)]
-    return None
-
-
-def model_col(board):
-    return find_col(board, "model") or board.columns[0]
 
 
 def p_text(p):
@@ -297,35 +273,25 @@ def score_text(score, race, bench):
 def verdicts(board, race):
     """One plain-English sentence per model, from its score against the benchmark and the tests."""
     s = SCORE[race]
-    m_col, score_col = model_col(board), find_col(board, s["col"])
-    loss_col, p_col = find_col(board, s["loss"]), find_col(board, "p-value")
-    cw_col = find_col(board, "CW p-value")
-    if score_col is None or p_col is None:
-        return []
     bench = label(config.BENCHMARK[race])
-    loss_of = {_norm(label(r[m_col])): r[loss_col] for _, r in board.iterrows()} if loss_col else {}
+    loss_of = {label(m): loss for m, loss in zip(board["model"], board[s["loss"]])}
 
     out = []
     for _, row in board.iterrows():
-        name, score, p = label(row[m_col]), row[score_col], row[p_col]
-        if pd.isna(p) or name == bench:
+        name, score, p = label(row["model"]), row[s["col"]], row["p-value"]
+        if name == bench:
             continue
         if " vs " in name:  # DM test between the two mean models
-            a, b = (part.strip() for part in name.split(" vs ", 1))
-            la, lb = loss_of.get(_norm(a)), loss_of.get(_norm(b))
-            if la is not None and lb is not None and pd.notna(la) and pd.notna(lb) and la != lb:
-                win = a if la < lb else b
-                out.append(f"**{name}**: {win} has the lower {s['loss']} "
-                           f"({min(la, lb):.4f} vs {max(la, lb):.4f}); {significance(p)}.")
-            else:
-                out.append(f"**{name}**: {significance(p)}.")
+            a, b = name.split(" vs ")
+            la, lb = loss_of[a], loss_of[b]
+            win = a if la < lb else b
+            out.append(f"**{name}**: {win} has the lower {s['loss']} "
+                       f"({min(la, lb):.4f} vs {max(la, lb):.4f}); {significance(p)}.")
             continue
-        if pd.isna(score):
-            continue
-        loses = "" if beats(score, s["kind"]) else f", so {name} loses to the benchmark"
+        loses = "" if beats(score, s["kind"]) else f", so {name} loses to the benchmark on {s['loss']}"
         sentence = f"**{name}**: {score_text(score, race, bench)}{loses}; {significance(p)}"
-        if cw_col is not None and pd.notna(row[cw_col]):
-            cw = row[cw_col]
+        if "CW p-value" in board.columns:   # Clark–West test of the nested mean models
+            cw = row["CW p-value"]
             sentence += f"; Clark–West one-sided {p_text(cw)}"
             if (cw < ALPHA) != (p < ALPHA):
                 sentence += (", which does" if cw < ALPHA else ", which does not") + \
@@ -336,30 +302,14 @@ def verdicts(board, race):
 
 def styled(board):
     """Scoreboard with model labels, losing scores shaded red and significant p-values in bold."""
-    board = board.copy()
-    m_col = model_col(board)
-    board[m_col] = board[m_col].map(label)
-    ratio_cols = [c for c in board.columns if "ratio" in _norm(c)]
-    diff_cols = [c for c in board.columns if _norm(c).endswith("diff")]
-    p_cols = [c for c in board.columns if _norm(c).endswith("pvalue")]
-
-    def loses_ratio(v):
-        return LOSES_SHADE if pd.notna(v) and v > 1 else ""
-
-    def loses_diff(v):
-        return LOSES_SHADE if pd.notna(v) and v > 0 else ""
-
-    def bold_if_significant(v):
-        return "font-weight: bold" if pd.notna(v) and v < ALPHA else ""
-
-    sty = board.style.format(precision=4, na_rep="–")
-    if ratio_cols:
-        sty = sty.map(loses_ratio, subset=ratio_cols)
-    if diff_cols:
-        sty = sty.map(loses_diff, subset=diff_cols)
-    if p_cols:
-        sty = sty.map(bold_if_significant, subset=p_cols)
-    return sty
+    board = board.assign(model=board["model"].map(label))
+    ratio_cols = [c for c in board.columns if c.endswith("ratio")]
+    diff_cols = [c for c in board.columns if c.endswith("diff")]
+    p_cols = [c for c in board.columns if c.endswith("p-value")]
+    return (board.style.format(precision=4)
+            .map(lambda v: LOSES_SHADE if v > 1 else "", subset=ratio_cols)       # NaN compares False
+            .map(lambda v: LOSES_SHADE if v > 0 else "", subset=diff_cols)
+            .map(lambda v: "font-weight: bold" if v < ALPHA else "", subset=p_cols))
 
 
 SCOREBOARD_NOTE = {
@@ -384,66 +334,36 @@ FURTHER_NOTE = {
 # Overview: the winner of each race
 # ---------------------------------------------------------------------------
 def winner_card(race):
-    rows, board, problem = races[race]
+    board = races[race][1]
     s = SCORE[race]
+    bench = label(config.BENCHMARK[race])
+    # the models against the benchmark (the row "ols vs arima" compares two models instead)
+    rivals = board[(board["model"] != config.BENCHMARK[race]) & ~board["model"].str.contains(" vs ")]
+    best = rivals.loc[rivals[s["col"]].idxmin()]
+    name, score, p = label(best["model"]), best[s["col"]], best["p-value"]
+    gap = f"{(score - 1) * 100:+.2f}%" if s["kind"] == "ratio" else f"{score:+.4f}"
     with card(f"winner_{race}", stretch=True):
-        st.markdown(f"#### {RACE_TITLE[race]}")
-        if problem:
-            show_problem(problem)
-            return
-        m_col, score_col, p_col = model_col(board), find_col(board, s["col"]), find_col(board, "p-value")
-        if score_col is None:
-            st.info(f"The scoreboard has no `{s['col']}` column.")
-            return
-        singles = board[~board[m_col].astype(str).str.contains(" vs ")].dropna(subset=[score_col])
-        if singles.empty:
-            st.info("No scores available.")
-            return
-        bench = label(config.BENCHMARK[race])
-        best = singles.loc[singles[score_col].idxmin()]
-        name, score = label(best[m_col]), best[score_col]
-        p = best[p_col] if p_col is not None else np.nan
-
-        def gap(v):
-            return f"{(v - 1) * 100:+.2f}%" if s["kind"] == "ratio" else f"{v:+.4f}"
-
-        # Same layout in both cards: winner, one pill, one sentence, caption.
-        if name == bench or not beats(score, s["kind"]):
-            challengers = singles[singles[m_col].map(label) != bench]
-            if challengers.empty:
-                st.metric(f"Winner by {s['loss']}", bench)
-            else:
-                runner = challengers.loc[challengers[score_col].idxmin()]
-                rp = runner[p_col] if p_col is not None else np.nan
-                st.metric(f"Winner by {s['loss']}", bench,
-                          delta=f"Best challenger {label(runner[m_col])}: {gap(runner[score_col])} {s['loss']}",
-                          delta_color="off", delta_arrow="off")
-                sig = f"; {significance(rp)}" if pd.notna(rp) else ""
-                st.markdown(f"No model beats the benchmark. {label(runner[m_col])}: "
-                            f"{score_text(runner[score_col], race, bench)}{sig}.")
-        else:
-            st.metric(f"Winner by {s['loss']}", name, delta=f"{gap(score)} {s['loss']} vs {bench}",
+        card_title(RACE_TITLE[race])
+        if beats(score, s["kind"]):
+            sig = significance(p)
+            st.metric(f"Winner by {s['loss']}", name, delta=f"{gap} {s['loss']} vs {bench}",
                       delta_color="inverse")
-            if pd.notna(p):
-                sig = significance(p)
-                st.markdown(f"{score_text(score, race, bench)}. {sig[0].upper() + sig[1:]}.")
+            st.markdown(f"{score_text(score, race, bench)}. {sig[0].upper() + sig[1:]}.")
+        else:
+            st.metric(f"Winner by {s['loss']}", bench, delta=f"Best challenger {name}: {gap} {s['loss']}",
+                      delta_color="off", delta_arrow="off")
+            st.markdown(f"No model beats the benchmark on {s['loss']}. {name}: "
+                        f"{score_text(score, race, bench)}; {significance(p)}.")
 
 
 def significant_wins():
     """(number of models that beat their benchmark at the 5% level, number of models compared)."""
     wins = total = 0
-    for race, (_, board, problem) in races.items():
-        if problem:
-            continue
+    for race, (_, board) in races.items():
         s = SCORE[race]
-        m_col, score_col, p_col = model_col(board), find_col(board, s["col"]), find_col(board, "p-value")
-        if score_col is None or p_col is None:
-            continue
-        names = board[m_col].astype(str)
-        rivals = board[(names != config.BENCHMARK[race]) & ~names.str.contains(" vs ")]
+        rivals = board[(board["model"] != config.BENCHMARK[race]) & ~board["model"].str.contains(" vs ")]
         total += len(rivals)
-        wins += int(sum(beats(sc, s["kind"]) and p < ALPHA
-                        for sc, p in zip(rivals[score_col], rivals[p_col])))
+        wins += sum(beats(sc, s["kind"]) and p < ALPHA for sc, p in zip(rivals[s["col"]], rivals["p-value"]))
     return wins, total
 
 
@@ -453,14 +373,13 @@ def kpi_row():
     cols = st.columns(4)
     month = lambda d: pd.Timestamp(d).strftime("%b %Y")
     items = [   # short labels and numbers, so the four cards line up
-        ("Trading days", f"{len(data):,}" if data is not None else "–",
-         f"{month(data.index[0])} – {month(data.index[-1])}" if data is not None else ""),
+        ("Trading days", f"{len(data):,}", f"{month(data.index[0])} – {month(data.index[-1])}"),
         ("Forecasts", f"{n_eval:,}", f"h = {h} · {month(window[0])} – {month(window[1])}"),
         ("Rolling window", f"{config.WINDOW_LENGTH:,}", f"days · refit every {config.REFIT_EVERY}"),
-        ("Significant wins", f"{wins} of {total}" if total else "–", "DM test, 5% level"),
+        ("Significant wins", f"{wins} of {total}", "DM test, 5% level"),
     ]
-    for col, (name, value, note) in zip(cols, items):
-        with col, card(f"kpi_{_norm(name)}", stretch=True):
+    for i, (col, (name, value, note)) in enumerate(zip(cols, items)):
+        with col, card(f"kpi_{i}", stretch=True):
             st.metric(name, value)
             st.caption(note)
 
@@ -489,43 +408,26 @@ def show_forecast_chart(fig, rows, race):
 
 
 def race_tab(race):
-    rows, board, problem = races[race]
-    if rows.empty:
-        show_problem(problem)
-        return
-    n_missing = int(rows["forecast"].isna().sum())
-    if n_missing:
-        st.warning(f"{n_missing} forecasts are missing (NaN) in this window, e.g. from estimation failures: "
-                   f"{rows.loc[rows['forecast'].isna(), 'model'].map(label).unique().tolist()}.")
-
+    rows, board = races[race]
     with card(f"score_{race}"):
-        st.subheader("Scoreboard")
-        if problem:
-            show_problem(problem)
-        else:
-            st.dataframe(styled(board), hide_index=True, placeholder="–")
-            st.caption(f"Benchmark: {label(config.BENCHMARK[race])}. {SCOREBOARD_NOTE[race]}")
-            for sentence in verdicts(board, race):
-                st.markdown(f"- {sentence}")
+        card_title("Scoreboard")
+        st.dataframe(styled(board), hide_index=True, placeholder="–")
+        st.caption(f"Benchmark: {label(config.BENCHMARK[race])}. {SCOREBOARD_NOTE[race]}")
+        for sentence in verdicts(board, race):
+            st.markdown(f"- {sentence}")
 
     with card(f"cumloss_{race}"):
-        st.subheader("Cumulative loss differential")
-        fig = compute(plots.plot_cum_loss_diff, rows, h, race)
-        if fig is not None:
-            show_chart(fig, key=f"cum_{race}")
+        card_title("Cumulative loss differential")
+        show_chart(plots.plot_cum_loss_diff(rows, h, race), key=f"cum_{race}")
 
     with card(f"forecasts_{race}"):
-        st.subheader("Forecasts against realised values")
-        fig = compute(plots.plot_forecasts, rows, h, race)
-        if fig is not None:
-            show_forecast_chart(fig, rows, race)
+        card_title("Forecasts against realised values")
+        show_forecast_chart(plots.plot_forecasts(rows, h, race), rows, race)
 
     with card(f"tests_{race}"):
-        st.subheader("Further tests")
-        tests = compute(evaluation.further_tests, rows, h, race)
-        if tests is not None:
-            st.dataframe(styled(tests), hide_index=True, placeholder="–")
-            st.caption(FURTHER_NOTE[race])
+        card_title("Further tests")
+        st.dataframe(styled(evaluation.further_tests(rows, h, race)), hide_index=True, placeholder="–")
+        st.caption(FURTHER_NOTE[race])
     with st.expander("Forecast data"):
         st.dataframe(rows.assign(model=rows["model"].map(label)), hide_index=True, placeholder="–")
 
@@ -534,11 +436,9 @@ def race_tab(race):
 # Models tab: estimation-window tables written by core/models_mean.py and core/models_vol.py
 # ---------------------------------------------------------------------------
 def models_tab():
-    est = ""
-    if data is not None:
-        n_est = config.n_estimation(len(data))
-        est = f" ({fmt_date(data.index[0])} to {fmt_date(data.index[n_est - 1])}, {n_est:,} days)"
-    st.caption(f"All tables are estimated on the estimation window only{est}. "
+    n_est = config.n_estimation(len(data))
+    st.caption(f"All tables are estimated on the estimation window only ({fmt_date(data.index[0])} to "
+               f"{fmt_date(data.index[n_est - 1])}, {n_est:,} days). "
                "The selected specifications are then kept fixed in the rolling forecasts.")
     order = f"ARIMA{tuple(mm.ARIMA_ORDER)}"
     col = dict(zip(("mean", "vol"), st.columns(2)))
@@ -547,34 +447,23 @@ def models_tab():
     with col["vol"]:
         st.markdown(f"#### Variance models  \nForecasts use **{mv.GARCH_NAME}** with zero mean.")
 
-    shown = set()
     for stem, (side, title, note) in MODEL_TABLES.items():
-        p = config.OUTPUTS / f"{stem}.csv"
-        if not p.exists():
-            continue
-        shown.add(stem)
         with col[side], card(f"table_{stem}"):
-            st.markdown(f"**{title}**")
-            st.dataframe(read_csv(p).style.format(precision=4), hide_index=True, placeholder="–")
+            card_title(title)
+            st.dataframe(read_csv(config.OUTPUTS / f"{stem}.csv").style.format(precision=4),
+                         hide_index=True, placeholder="–")
             if note:
                 st.caption(note)
-
-    if not shown:
-        st.info("No estimation-window tables in outputs/ yet. Run `python reproduce.py`.")
 
 
 # ---------------------------------------------------------------------------
 # "Beat the model" game: forecast the next day's return against the mean models
 # ---------------------------------------------------------------------------
 def game_table():
-    """h = 1 mean-race forecasts at origins where every mean model has a forecast and history exists."""
-    one = fc[(fc["h"] == 1) & fc["model"].isin(config.MEAN_MODELS)].dropna(subset=["forecast", "actual"])
+    """h = 1 mean-race forecasts, one row per origin, with the target date and the actual return."""
+    one = fc[(fc["h"] == 1) & fc["model"].isin(config.MEAN_MODELS)]
     wide = one.pivot_table(index="origin", columns="model", values="forecast")
-    wide = wide.dropna(subset=[m for m in config.MEAN_MODELS if m in wide.columns])
-    if wide.shape[1] < len(config.MEAN_MODELS):
-        return None
-    wide = wide.join(one.groupby("origin")[["target", "actual"]].first())
-    return wide[wide.index.isin(data.index)] if data is not None else None
+    return wide.join(one.groupby("origin")[["target", "actual"]].first())
 
 
 def start_game(pool):
@@ -603,17 +492,12 @@ def game_scores(log):
     rmse = {p: math.sqrt(((df[p] - df["actual"]) ** 2).mean()) for p in players}
     rw = rmse[label(config.BENCHMARK["mean"])]
     out = pd.DataFrame({"Player": players, "RMSE": [rmse[p] for p in players],
-                        "Ratio to random walk": [rmse[p] / rw if rw > 0 else np.nan for p in players]})
+                        "Ratio to random walk": [rmse[p] / rw for p in players]})
     return out.sort_values("RMSE").reset_index(drop=True)
 
 
 def read_leaderboard():
-    if not LEADERBOARD.exists():
-        return pd.DataFrame()
-    try:
-        return pd.read_csv(LEADERBOARD)
-    except Exception:
-        return pd.DataFrame()
+    return pd.read_csv(LEADERBOARD) if LEADERBOARD.exists() else pd.DataFrame()
 
 
 def save_score(scores, rounds):
@@ -634,7 +518,7 @@ def save_score(scores, rounds):
 def history_chart(origin):
     pos = data.index.get_loc(origin)
     hist = data["r"].iloc[max(0, pos - HISTORY_DAYS + 1): pos + 1]
-    colors = [INK] * (len(hist) - 1) + [GOLD]      # today's return in the accent colour
+    colors = [INK] * (len(hist) - 1) + [ACCENT]    # today's return in the accent colour
     fig = go.Figure(go.Bar(x=np.arange(-len(hist) + 1, 1), y=hist.values, marker_color=colors,
                            hovertemplate="Day %{x}<br>%{y:.3f}%<extra></extra>"))
     fig.update_layout(height=300, showlegend=False, margin=dict(l=10, r=10, t=10, b=10),
@@ -647,68 +531,64 @@ def game_tab():
     st.markdown(f"You see the last {HISTORY_DAYS} daily returns up to a random day of the evaluation window "
                 "(the date stays hidden until you answer). Forecast the next day's return and compare your "
                 f"running RMSE with the models' genuine out-of-sample forecasts. {GAME_ROUNDS} rounds; h = 1.")
-    if data is None:
-        st.info("Data snapshot not found. Run `python -m core.data`.")
-        return
     table = game_table()
-    if table is None or table.empty:
-        st.info("The game needs h = 1 forecasts from every mean model.")
-        return
-
     if "game_rounds" not in st.session_state:
         st.button("Start a new game", on_click=start_game, args=(table.index.to_numpy(),), type="primary")
     else:
         rounds, i, log = st.session_state.game_rounds, st.session_state.game_i, st.session_state.game_log
         origin = pd.Timestamp(rounds[i])
         row = table.loc[origin]
-        st.markdown(f"**Round {i + 1} of {len(rounds)}**")
-        fig, hist = history_chart(origin)
-        show_chart(fig, key=f"game_hist_{i}")
-        st.caption(f"Last {len(hist)} days: mean {hist.mean():.3f}%, standard deviation {hist.std():.3f}%; "
-                   f"today's return {hist.iloc[-1]:.3f}%.")
+        with card("game_round"):
+            card_title(f"Round {i + 1} of {len(rounds)}")
+            fig, hist = history_chart(origin)
+            show_chart(fig, key=f"game_hist_{i}")
+            st.caption(f"Last {len(hist)} days: mean {hist.mean():.3f}%, standard deviation {hist.std():.3f}%; "
+                       f"today's return {hist.iloc[-1]:.3f}%.")
 
-        if not st.session_state.game_revealed:
-            key = f"game_guess_{i}"
-            st.number_input("Your forecast of tomorrow's return (%)", min_value=-5.0, max_value=5.0,
-                            value=0.0, step=0.05, format="%.2f", key=key)
-            record = {"origin": origin, "actual": row["actual"],
-                      **{label(m): row[m] for m in config.MEAN_MODELS}}
-            st.button("Submit forecast", on_click=submit_guess, args=(record, key), type="primary")
-        else:
-            last = log[-1]
-            st.markdown(f"**{fmt_date(origin)} → {fmt_date(row['target'])}: the actual return was "
-                        f"{last['actual']:+.3f}%.**")
-            players = [YOU] + [label(m) for m in config.MEAN_MODELS]
-            this_round = pd.DataFrame({"Player": players, "Forecast (%)": [last[p] for p in players],
-                                       "Squared error": [(last[p] - last["actual"]) ** 2 for p in players]})
-            st.dataframe(this_round.sort_values("Squared error").style.format(precision=4), hide_index=True, placeholder="–")
-            if i + 1 < len(rounds):
-                st.button("Next round", on_click=next_round, type="primary")
+            if not st.session_state.game_revealed:
+                key = f"game_guess_{i}"
+                st.number_input("Your forecast of tomorrow's return (%)", min_value=-5.0, max_value=5.0,
+                                value=0.0, step=0.05, format="%.2f", key=key)
+                record = {"origin": origin, "actual": row["actual"],
+                          **{label(m): row[m] for m in config.MEAN_MODELS}}
+                st.button("Submit forecast", on_click=submit_guess, args=(record, key), type="primary")
+            else:
+                last = log[-1]
+                st.markdown(f"**{fmt_date(origin)} → {fmt_date(row['target'])}: the actual return was "
+                            f"{last['actual']:+.3f}%.**")
+                players = [YOU] + [label(m) for m in config.MEAN_MODELS]
+                this_round = pd.DataFrame({"Player": players, "Forecast (%)": [last[p] for p in players],
+                                           "Squared error": [(last[p] - last["actual"]) ** 2 for p in players]})
+                st.dataframe(this_round.sort_values("Squared error").style.format(precision=4), hide_index=True, placeholder="–")
+                if i + 1 < len(rounds):
+                    st.button("Next round", on_click=next_round, type="primary")
 
         if log:
             scores = game_scores(log)
             finished = st.session_state.game_revealed and i + 1 == len(rounds)
-            st.subheader("Final ranking" if finished else f"Running score after {len(log)} rounds")
-            st.dataframe(scores.style.format(precision=4), hide_index=True, placeholder="–")
-            you = scores.set_index("Player").loc[YOU]
-            if finished:
-                beat = you["Ratio to random walk"] < 1
-                st.markdown(f"Your RMSE is {you['RMSE']:.4f}, a ratio of {you['Ratio to random walk']:.3f} to the "
-                            f"random walk: you {'beat' if beat else 'did not beat'} the naive forecast.")
-                if not st.session_state.game_saved:
-                    st.text_input("Name for the leaderboard", max_chars=20, key="game_name")
-                    st.button("Save my score", on_click=save_score, args=(scores, len(log)))
-                else:
-                    st.success("Score saved.")
+            with card("game_score"):
+                card_title("Final ranking" if finished else f"Running score after {len(log)} rounds")
+                st.dataframe(scores.style.format(precision=4), hide_index=True, placeholder="–")
+                you = scores.set_index("Player").loc[YOU]
+                if finished:
+                    beat = you["Ratio to random walk"] < 1
+                    st.markdown(f"Your RMSE is {you['RMSE']:.4f}, a ratio of {you['Ratio to random walk']:.3f} to the "
+                                f"random walk: you {'beat' if beat else 'did not beat'} the naive forecast.")
+                    if not st.session_state.game_saved:
+                        st.text_input("Name for the leaderboard", max_chars=20, key="game_name")
+                        st.button("Save my score", on_click=save_score, args=(scores, len(log)))
+                    else:
+                        st.success("Score saved.")
         st.button("Restart", on_click=start_game, args=(table.index.to_numpy(),))
 
-    st.subheader("Leaderboard")
-    lb = read_leaderboard()
-    if lb.empty:
-        st.caption("No saved scores yet.")
-    else:
-        st.dataframe(lb.sort_values("Ratio to random walk").head(10).style.format(precision=3, subset=[
-            c for c in lb.columns if lb[c].dtype.kind == "f"]), hide_index=True, placeholder="–")
+    with card("leaderboard"):
+        card_title("Leaderboard")
+        lb = read_leaderboard()
+        if lb.empty:
+            st.caption("No saved scores yet.")
+        else:
+            st.dataframe(lb.sort_values("Ratio to random walk").head(10).style.format(precision=3, subset=[
+                c for c in lb.columns if lb[c].dtype.kind == "f"]), hide_index=True, placeholder="–")
 
 
 # ---------------------------------------------------------------------------
@@ -718,7 +598,8 @@ def game_tab():
  tab_game) = st.tabs(["Overview", "Data", "Models", "Mean race", "Volatility race", "Beat the model"])
 
 with tab_overview:
-    st.markdown(HERO_HTML, unsafe_allow_html=True)
+    with card("readme"):
+        st.markdown(READ_ME, unsafe_allow_html=True)
     kpi_row()
     st.subheader(f"Who wins at h = {h}?")
     col_mean, col_vol = st.columns(2)
@@ -728,34 +609,29 @@ with tab_overview:
         winner_card("vol")
 
 with tab_data:
-    if data is not None:
-        n_est = config.n_estimation(len(data))
-        retrieved = snapshot_date()
-        st.markdown(
-            f"**Sample:** {fmt_date(data.index[0])} to {fmt_date(data.index[-1])}, {len(data):,} trading days "
-            f"(FRED: DEXJPUS, DGS2, VIXCLS{f'; retrieved {retrieved}' if retrieved else ''}).  \n"
-            f"**Estimation window:** {fmt_date(data.index[0])} to {fmt_date(data.index[n_est - 1])}, "
-            f"{n_est:,} days; all model choices use this window only.  \n"
-            f"**Evaluation window (selected, shaded):** {fmt_date(window[0])} to {fmt_date(window[1])}, "
-            f"{n_eval:,} forecasts at h = {h}."
-        )
-        with card("level"):
-            show_chart(line_chart(data["DEXJPUS"], "USD/JPY (yen per dollar)", "JPY per USD"), key="level")
-        with card("returns"):
-            show_chart(line_chart(data["r"], "Daily log returns (%)", "%"), key="returns")
-        with st.expander("Regressors of the OLS model (dated t − 1)"):
-            show_chart(line_chart(data["dy2"], "Change in the US 2-year yield (bp)", "bp"), key="dy2")
-            show_chart(line_chart(data["dvix"], "Change in the VIX (points)", "points"), key="dvix")
-    else:
-        st.info("Data snapshot not found. Run `python -m core.data`.")
+    n_est = config.n_estimation(len(data))
+    retrieved = snapshot_date()
+    st.markdown(
+        f"**Sample:** {fmt_date(data.index[0])} to {fmt_date(data.index[-1])}, {len(data):,} trading days "
+        f"(FRED: DEXJPUS, DGS2, VIXCLS{f'; retrieved {retrieved}' if retrieved else ''}).  \n"
+        f"**Estimation window:** {fmt_date(data.index[0])} to {fmt_date(data.index[n_est - 1])}, "
+        f"{n_est:,} days; all model choices use this window only.  \n"
+        f"**Evaluation window (selected, shaded):** {fmt_date(window[0])} to {fmt_date(window[1])}, "
+        f"{n_eval:,} forecasts at h = {h}."
+    )
+    with card("level"):
+        card_title("USD/JPY (yen per dollar)")
+        show_chart(line_chart(data["DEXJPUS"], None, "JPY per USD"), key="level")
+    with card("returns"):
+        card_title("Daily log returns (%)")
+        show_chart(line_chart(data["r"], None, "%"), key="returns")
+    with st.expander("Regressors of the OLS model (dated t − 1)"):
+        show_chart(line_chart(data["dy2"], "Change in the US 2-year yield (bp)", "bp"), key="dy2")
+        show_chart(line_chart(data["dvix"], "Change in the VIX (points)", "points"), key="dvix")
 
     with card("table1"):
-        st.subheader("Table 1: descriptive statistics of returns (estimation window)")
-        table1 = config.OUTPUTS / "table1.csv"
-        if table1.exists():
-            st.dataframe(read_csv(table1), hide_index=True, placeholder="–")
-        else:
-            st.info("Table 1 not found. Run `python reproduce.py` or `python -m core.descriptive`.")
+        card_title("Table 1: descriptive statistics of returns (estimation window)")
+        st.dataframe(read_csv(config.OUTPUTS / "table1.csv"), hide_index=True, placeholder="–")
 
 with tab_models:
     models_tab()
