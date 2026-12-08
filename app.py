@@ -22,21 +22,16 @@ from core import models_vol as mv
 from core.forecast import load_forecasts
 
 INK = "#1D1D1F"                           # text colour of the theme (.streamlit/config.toml)
-ACCENT = "#0066CC"                        # blue accent of the theme
+ACCENT = "#0066CC"                        # accent colour of the theme
 WINDOW_SHADE = "rgba(0, 102, 204, 0.08)"  # light blue band for the evaluation window
-LOSES_SHADE = "background-color: #F2F2F4; color: #636366"   # losing score: greyed out, 5.4:1
-# Modern macOS look: light grey page, white rounded cards, a segmented control for the tabs and
-# one blue accent. Only the appearance changes; every control is Streamlit's own. Headings use
-# the system font on Apple devices (SF Pro) and Inter elsewhere.
+LOSES_SHADE = "background-color: #F2F2F4; color: #636366"   # losing score in the scoreboards
 SYSTEM_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif'
 CARD_CSS = """
 <style>
-/* Light grey page behind the cards (the theme background stays white, so tables and fields
-   inside the cards are white) */
+/* page colour set here, so the theme background (white) is used inside cards, tables and fields */
 [data-testid="stAppViewContainer"], [data-testid="stHeader"] { background: #F5F5F7; }
 h1, h2, h3, h4, h5, h6 { font-family: SYSTEM_FONT !important; letter-spacing: -0.015em;
                          font-variant-numeric: lining-nums; }
-/* Cards: white, rounded, a hairline edge and a soft shadow */
 [class*="st-key-card_"] {
     background: #FFFFFF;
     border: 1px solid rgba(0, 0, 0, 0.06) !important;
@@ -49,11 +44,9 @@ h1, h2, h3, h4, h5, h6 { font-family: SYSTEM_FONT !important; letter-spacing: -0
 .hero-question { font-family: SYSTEM_FONT; font-weight: 700; font-size: 2rem; line-height: 1.15;
                  letter-spacing: -0.025em; color: #1D1D1F; margin: 2px 0 10px; }
 .hero-text { font-size: 1.05rem; color: #636366; max-width: 48rem; }
-/* KPI cards: small grey label above a large number */
 [class*="st-key-card_kpi"] [data-testid="stMetricLabel"] p {
     font-size: 0.8rem; font-weight: 500; color: #636366;
 }
-/* Tabs as a segmented control: grey track, the selected segment raised in white */
 [role="tablist"] { background: #E8E8ED; border-radius: 10px; padding: 3px; gap: 2px;
                    width: fit-content; max-width: 100%; overflow-x: auto; }
 [role="tablist"]::after, [data-testid="stTab"] .react-aria-SelectionIndicator { display: none; }
@@ -67,12 +60,10 @@ h1, h2, h3, h4, h5, h6 { font-family: SYSTEM_FONT !important; letter-spacing: -0
 [data-testid="stTab"][aria-selected="true"] p { font-weight: 600; }
 [data-testid="stTab"]:focus-visible { outline: 2px solid #0066CC; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { [data-testid="stTab"] { transition: none; } }
-/* Disclosure areas and the sidebar edge */
 [data-testid="stExpander"] details { background: #FFFFFF; border: 1px solid rgba(0, 0, 0, 0.08);
                                      border-radius: 12px; }
 [data-testid="stSidebar"] { border-right: 1px solid rgba(0, 0, 0, 0.08); }
-/* Secondary text: Streamlit fades captions to 60% opacity, which falls below 4.5:1; a solid
-   grey instead gives 5.9:1 on the cards and 5.0:1 or better on the grey surfaces */
+/* Streamlit fades captions to 60% opacity, too faint to read (below 4.5:1); use solid grey */
 [data-testid="stCaptionContainer"] { opacity: 1 !important; color: #636366 !important; }
 [data-testid="stCaptionContainer"] p { color: #636366 !important; }
 /* metrics: long values, labels and deltas wrap instead of being cut off with "…" on narrow screens */
@@ -372,7 +363,7 @@ def kpi_row():
     wins, total = significant_wins()
     cols = st.columns(4)
     month = lambda d: pd.Timestamp(d).strftime("%b %Y")
-    items = [   # short labels and numbers, so the four cards line up
+    items = [
         ("Trading days", f"{len(data):,}", f"{month(data.index[0])} – {month(data.index[-1])}"),
         ("Forecasts", f"{n_eval:,}", f"h = {h} · {month(window[0])} – {month(window[1])}"),
         ("Rolling window", f"{config.WINDOW_LENGTH:,}", f"days · refit every {config.REFIT_EVERY}"),

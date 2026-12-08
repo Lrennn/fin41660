@@ -1,12 +1,11 @@
-# Modern macOS-style theme: white content on a light grey page (painted by app.py), one blue
-# accent. Model colours in the charts are set in core/plots.py (colour-blind-safe Okabe-Ito
-# palette) and are not affected by this file.
+# App colours and fonts. The page colour and the cards are set by the CSS in app.py; the model
+# colours in the charts are set in core/plots.py.
 [theme]
 base = "light"
-primaryColor = "#0066CC"              # blue accent: buttons, slider, radio, focus (5.6:1 on white)
-backgroundColor = "#FFFFFF"           # white content (cards, tables); the grey page is painted by app.py
-secondaryBackgroundColor = "#F5F5F7"  # light grey fills of inputs
-textColor = "#1D1D1F"                 # 16.8:1 on white, 15.5:1 on the grey page
+primaryColor = "#0066CC"              # buttons, slider, radio
+backgroundColor = "#FFFFFF"           # cards, tables; the page colour is set in app.py
+secondaryBackgroundColor = "#F5F5F7"  # input fields
+textColor = "#1D1D1F"
 linkColor = "#0066CC"
 borderColor = "#D2D2D7"
 showWidgetBorder = true
@@ -20,7 +19,7 @@ buttonRadius = "0.5rem"
 toolbarMode = "minimal"               # hide Streamlit's developer toolbar ("Deploy" button)
 
 [theme.sidebar]
-backgroundColor = "#EDEDF0"           # light grey sidebar
+backgroundColor = "#EDEDF0"
 secondaryBackgroundColor = "#FFFFFF"
 textColor = "#1D1D1F"
 primaryColor = "#0066CC"
