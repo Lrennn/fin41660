@@ -4,8 +4,7 @@ Every function works only on the rows of the forecast table it receives
 (columns origin, target, h, model, forecast, actual), never on a file,
 so the app's results update when the evaluation-window slider moves.
 
-Conventions (report sections 4.4 and 4.5)
------------------------------------------
+Conventions (report sections 4.4 and 4.5):
 * Loss differential: d_t = L(model)_t - L(benchmark)_t.
   A NEGATIVE DM statistic means the model is MORE accurate than the benchmark.
 * DM loss: squared error in the mean race, QLIKE in the volatility race.
@@ -30,9 +29,7 @@ from core import config
 ALPHA = 0.05
 
 
-# ---------------------------------------------------------------------------
 # Loss functions (per observation)
-# ---------------------------------------------------------------------------
 def squared_error(forecast, actual):
     return (np.asarray(actual) - np.asarray(forecast)) ** 2
 
@@ -57,9 +54,7 @@ def mae(forecast, actual):
     return float(np.mean(absolute_error(forecast, actual)))
 
 
-# ---------------------------------------------------------------------------
 # HAC long-run variance and the Diebold-Mariano test
-# ---------------------------------------------------------------------------
 def _autocov(x, k):
     """Sample autocovariance of x at lag k (divided by T, as in the DM statistic)."""
     x = np.asarray(x, dtype=float)
@@ -120,9 +115,7 @@ def clark_west_test(f_model, f_bench, actual, h):
     return float(stat), float(stats.norm.sf(stat))
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 def wide_table(forecasts, h, models):
     """Forecasts in wide form (one column per model) plus `actual`, on common origins only.
 
@@ -160,9 +153,7 @@ def loss_series(forecasts, h, race, loss=None):
     return pd.DataFrame({m: loss(wide[m], wide["actual"]) for m in present}, index=wide.index)
 
 
-# ---------------------------------------------------------------------------
 # Scoreboards
-# ---------------------------------------------------------------------------
 def scoreboard(forecasts, h, race):
     """Scoreboard of one race ("mean" or "vol") at horizon h, benchmark first.
 
@@ -217,9 +208,7 @@ def scoreboard(forecasts, h, race):
     return board
 
 
-# ---------------------------------------------------------------------------
 # Further tests (report section 5.3)
-# ---------------------------------------------------------------------------
 def mincer_zarnowitz(forecast, actual, h):
     """Regression actual = a + b * forecast + u with HAC errors; Wald test of a = 0 and b = 1.
 
