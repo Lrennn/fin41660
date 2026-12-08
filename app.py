@@ -2,8 +2,8 @@
 
 Run:  streamlit run app.py
 
-The app reads the forecasts written by reproduce.py and recomputes every scoreboard
-and test with core.evaluation, so its numbers match reproduce.py by construction.
+The app reads the forecasts written by reproduce.py and computes every scoreboard and test
+with core.evaluation.
 """
 
 import html
@@ -28,7 +28,6 @@ LOSES_SHADE = "background-color: #F2F2F4; color: #636366"   # losing score in th
 SYSTEM_FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif'
 CARD_CSS = """
 <style>
-/* page colour set here, so the theme background (white) is used inside cards, tables and fields */
 [data-testid="stAppViewContainer"], [data-testid="stHeader"] { background: #F5F5F7; }
 h1, h2, h3, h4, h5, h6 { font-family: SYSTEM_FONT !important; letter-spacing: -0.015em;
                          font-variant-numeric: lining-nums; }
@@ -63,17 +62,13 @@ h1, h2, h3, h4, h5, h6 { font-family: SYSTEM_FONT !important; letter-spacing: -0
 [data-testid="stExpander"] details { background: #FFFFFF; border: 1px solid rgba(0, 0, 0, 0.08);
                                      border-radius: 12px; }
 [data-testid="stSidebar"] { border-right: 1px solid rgba(0, 0, 0, 0.08); }
-/* Streamlit fades captions to 60% opacity, too faint to read (below 4.5:1); use solid grey */
 [data-testid="stCaptionContainer"] { opacity: 1 !important; color: #636366 !important; }
 [data-testid="stCaptionContainer"] p { color: #636366 !important; }
-/* metrics: long values, labels and deltas wrap instead of being cut off with "…" on narrow screens */
 [data-testid="stMetricValue"] *, [data-testid="stMetricLabel"] *, [data-testid="stMetricDelta"] * {
     white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
 }
 [data-testid="stMetricValue"] { line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
 [class*="st-key-card_winner"] [data-testid="stMetricValue"] { font-size: 2.1rem; }
-/* KPI cards line up row by row: the number stays on one line (its font shrinks with the
-   window); on narrower windows every label gets room for two lines, wrapped or not */
 [class*="st-key-card_kpi"] [data-testid="stMetricValue"] { font-size: clamp(1.3rem, 2.2vw, 1.9rem); }
 [class*="st-key-card_kpi"] [data-testid="stMetricValue"] * { white-space: nowrap !important; }
 @media (max-width: 1300px) {
@@ -90,12 +85,9 @@ READ_ME = (
     "for its volatility. Every forecast is made out of sample, with a rolling window re-estimated along "
     "the way.</div>"
 )
-ALPHA = evaluation.ALPHA   # significance level, set once in core/evaluation.py
+ALPHA = evaluation.ALPHA
 RACE_TITLE = {"mean": "Mean race", "vol": "Volatility race"}
-# How each race scores a model against its benchmark, using the loss of the DM test
-# (core/evaluation.py): the RMSE ratio in the mean race (squared-error DM test) and the
-# QLIKE difference in the volatility race. QLIKE can be negative, so evaluation.py
-# reports a difference (model minus benchmark), not a ratio.
+# Loss and scoreboard column used to compare each model with the benchmark of its race.
 SCORE = {
     "mean": dict(loss="RMSE", col="RMSE ratio", kind="ratio"),
     "vol": dict(loss="QLIKE", col="QLIKE diff", kind="diff"),
@@ -121,7 +113,7 @@ MODEL_TABLES = {
 # "Beat the model" game
 GAME_ROUNDS = 10
 HISTORY_DAYS = 60
-LEADERBOARD = config.ROOT / "leaderboard.csv"   # local file, not part of the results (.gitignore)
+LEADERBOARD = config.ROOT / "leaderboard.csv"
 YOU = "You"
 
 st.set_page_config(page_title="USD/JPY Forecasting Horserace", layout="wide")
@@ -176,8 +168,8 @@ h = st.sidebar.radio("Forecast horizon", config.HORIZONS,
                      format_func=lambda k: f"{k} day" if k == 1 else f"{k} days")
 sel = fc[fc["h"] == h]
 origins = sorted(sel["origin"].unique())
-n_eval = st.sidebar.slider("Evaluation window (most recent forecasts)",   # the brief requires at least
-                           min_value=250, max_value=len(origins), value=len(origins))   # 250 forecasts
+n_eval = st.sidebar.slider("Evaluation window (most recent forecasts)",
+                           min_value=250, max_value=len(origins), value=len(origins))
 sel = sel[sel["origin"].isin(origins[-n_eval:])]
 window = (sel["target"].min(), sel["target"].max())
 st.sidebar.caption("Keeps the most recent forecasts of the same rolling exercise; the models are not "
@@ -185,7 +177,7 @@ st.sidebar.caption("Keeps the most recent forecasts of the same rolling exercise
 
 
 # ---------------------------------------------------------------------------
-# Scoreboards (computed once per run, shared by the Overview and race tabs)
+# Scoreboards of both races
 # ---------------------------------------------------------------------------
 def race_rows(race):
     models = config.MEAN_MODELS if race == "mean" else config.VOL_MODELS
@@ -199,9 +191,9 @@ races = {race: (race_rows(race), evaluation.scoreboard(race_rows(race), h, race)
 # Helpers
 # ---------------------------------------------------------------------------
 def card(name, stretch=False):
-    """A white card (bordered container); the key gives it the CSS class st-key-card_<name>.
+    """A card (bordered container) with the CSS class st-key-card_<name>.
 
-    stretch=True fills the height of its column, so cards side by side line up.
+    stretch=True makes it fill the height of its column.
     """
     return st.container(border=True, key=f"card_{name}", height="stretch" if stretch else "content")
 
@@ -213,7 +205,7 @@ def card_title(text):
 
 
 def show_chart(fig, key):
-    """Plotly chart on a transparent background, so it sits cleanly on the white card."""
+    """Show a Plotly chart on a transparent background in the app's font."""
     fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       font_family="Inter, sans-serif", font_color=INK,
                       xaxis_title_font_color=INK, yaxis_title_font_color=INK,
@@ -292,13 +284,13 @@ def verdicts(board, race):
 
 
 def styled(board):
-    """Scoreboard with model labels, losing scores shaded red and significant p-values in bold."""
+    """Scoreboard with model labels, losing scores greyed out and significant p-values in bold."""
     board = board.assign(model=board["model"].map(label))
     ratio_cols = [c for c in board.columns if c.endswith("ratio")]
     diff_cols = [c for c in board.columns if c.endswith("diff")]
     p_cols = [c for c in board.columns if c.endswith("p-value")]
     return (board.style.format(precision=4)
-            .map(lambda v: LOSES_SHADE if v > 1 else "", subset=ratio_cols)       # NaN compares False
+            .map(lambda v: LOSES_SHADE if v > 1 else "", subset=ratio_cols)
             .map(lambda v: LOSES_SHADE if v > 0 else "", subset=diff_cols)
             .map(lambda v: "font-weight: bold" if v < ALPHA else "", subset=p_cols))
 
@@ -359,7 +351,7 @@ def significant_wins():
 
 
 def kpi_row():
-    """Headline numbers at the top of the Overview (rule: key metrics first)."""
+    """Headline numbers at the top of the Overview."""
     wins, total = significant_wins()
     cols = st.columns(4)
     month = lambda d: pd.Timestamp(d).strftime("%b %Y")
@@ -379,9 +371,9 @@ def kpi_row():
 # Race tabs
 # ---------------------------------------------------------------------------
 def show_forecast_chart(fig, rows, race):
-    """C's forecast chart with a model filter and a period switch, so it is not overloaded.
+    """Show C's forecast chart with a filter for the models shown and a switch for the period.
 
-    Hidden models stay in the legend (one click shows them again); nothing is recomputed.
+    Hidden models stay in the legend.
     """
     models = config.MEAN_MODELS if race == "mean" else config.VOL_MODELS
     names = [label(m) for m in models]
