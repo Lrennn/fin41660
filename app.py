@@ -154,9 +154,7 @@ def fmt_date(ts):
     return pd.Timestamp(ts).strftime("%Y-%m-%d")
 
 
-# ---------------------------------------------------------------------------
 # Data, forecasts and sidebar controls
-# ---------------------------------------------------------------------------
 if not (config.SNAPSHOT.exists() and config.FORECASTS.exists()):
     st.error("Data snapshot or forecast table not found. Run `python reproduce.py` first.")
     st.stop()
@@ -176,9 +174,7 @@ st.sidebar.caption("Keeps the most recent forecasts of the same rolling exercise
                    "re-selected. The full window gives the numbers of `reproduce.py` and the report.")
 
 
-# ---------------------------------------------------------------------------
 # Scoreboards of both races
-# ---------------------------------------------------------------------------
 def race_rows(race):
     models = config.MEAN_MODELS if race == "mean" else config.VOL_MODELS
     return sel[sel["model"].isin(models)]
@@ -187,9 +183,7 @@ def race_rows(race):
 races = {race: (race_rows(race), evaluation.scoreboard(race_rows(race), h, race)) for race in ("mean", "vol")}
 
 
-# ---------------------------------------------------------------------------
 # Helpers
-# ---------------------------------------------------------------------------
 def card(name, stretch=False):
     """A card (bordered container) with the CSS class st-key-card_<name>.
 
@@ -313,9 +307,7 @@ FURTHER_NOTE = {
 }
 
 
-# ---------------------------------------------------------------------------
 # Overview: the winner of each race
-# ---------------------------------------------------------------------------
 def winner_card(race):
     board = races[race][1]
     s = SCORE[race]
@@ -367,9 +359,7 @@ def kpi_row():
             st.caption(note)
 
 
-# ---------------------------------------------------------------------------
 # Race tabs
-# ---------------------------------------------------------------------------
 def show_forecast_chart(fig, rows, race):
     """Show C's forecast chart with a filter for the models shown and a switch for the period.
 
@@ -415,9 +405,7 @@ def race_tab(race):
         st.dataframe(rows.assign(model=rows["model"].map(label)), hide_index=True, placeholder="–")
 
 
-# ---------------------------------------------------------------------------
 # Models tab: estimation-window tables written by core/models_mean.py and core/models_vol.py
-# ---------------------------------------------------------------------------
 def models_tab():
     n_est = config.n_estimation(len(data))
     st.caption(f"All tables are estimated on the estimation window only ({fmt_date(data.index[0])} to "
@@ -439,9 +427,7 @@ def models_tab():
                 st.caption(note)
 
 
-# ---------------------------------------------------------------------------
 # "Beat the model" game: forecast the next day's return against the mean models
-# ---------------------------------------------------------------------------
 def game_table():
     """h = 1 mean-race forecasts, one row per origin, with the target date and the actual return."""
     one = fc[(fc["h"] == 1) & fc["model"].isin(config.MEAN_MODELS)]
@@ -574,9 +560,7 @@ def game_tab():
                 c for c in lb.columns if lb[c].dtype.kind == "f"]), hide_index=True, placeholder="–")
 
 
-# ---------------------------------------------------------------------------
 # Tabs
-# ---------------------------------------------------------------------------
 (tab_overview, tab_data, tab_models, tab_mean, tab_vol,
  tab_game) = st.tabs(["Overview", "Data", "Models", "Mean race", "Volatility race", "Beat the model"])
 
