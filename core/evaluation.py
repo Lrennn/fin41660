@@ -1,10 +1,10 @@
-"""Forecast evaluation, written by us (brief, section 7): losses, loss ratios and tests.
+"""Forecast evaluation, written by us: losses, loss ratios and tests.
 
 Every function works only on the rows of the forecast table it receives
 (columns origin, target, h, model, forecast, actual), never on a file,
 so the app's results update when the evaluation-window slider moves.
 
-Conventions (report sections 4.4 and 4.5):
+Conventions:
 * Loss differential: d_t = L(model)_t - L(benchmark)_t.
   A NEGATIVE DM statistic means the model is MORE accurate than the benchmark.
 * DM loss: squared error in the mean race, QLIKE in the volatility race.
@@ -208,7 +208,7 @@ def scoreboard(forecasts, h, race):
     return board
 
 
-# Further tests (report section 5.3)
+# Further tests: Mincer-Zarnowitz regression and Pesaran-Timmermann direction test
 def mincer_zarnowitz(forecast, actual, h):
     """Regression actual = a + b * forecast + u with HAC errors; Wald test of a = 0 and b = 1.
 

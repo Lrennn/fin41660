@@ -4,10 +4,10 @@ Run:  python reproduce.py            full run: estimation tables, forecasts, sco
       python reproduce.py --eval     skip estimation and forecasting; evaluate outputs/forecasts.csv
 
 Steps
-  1. Load data/usdjpy_snapshot.csv and print Table 1 (estimation window).
+  1. Load data/usdjpy_snapshot.csv and print the descriptive statistics (core/descriptive.py).
   2. Estimation-window tables of the mean and variance models (ARIMA selection, OLS and GARCH
-     estimates, diagnostics), written to outputs/; Figure 2.4 and the residual diagnostics
-     table (core/make_fig24.py, core/make_diagnostics_table.py).
+     estimates, diagnostics), written to outputs/; core/make_fig24.py draws the price, returns
+     and ACF of squared returns, core/make_diagnostics_table.py writes the residual diagnostics.
   3. Rolling out-of-sample forecasts at every origin, written to outputs/forecasts.csv.
   4. Scoreboards of both races at every horizon (the numbers shown in the app with the full
      evaluation window), further tests, and the report figures, all written to outputs/.
@@ -31,7 +31,7 @@ pd.set_option("display.width", 200)
 
 
 def estimation_tables():
-    """Write the estimation-window tables of A (mean models) and B (variance models) to outputs/."""
+    """Run run_estimation_diagnostics() of core/models_mean.py and core/models_vol.py: estimation-window tables to outputs/."""
     for module in (models_mean, models_vol):
         run = getattr(module, "run_estimation_diagnostics", None)
         if run is None:
@@ -41,11 +41,11 @@ def estimation_tables():
         run()
 
 
-REPORT_SCRIPTS = ("core.make_fig24", "core.make_diagnostics_table")   # A's scripts, run as they are
+REPORT_SCRIPTS = ("core.make_fig24", "core.make_diagnostics_table")
 
 
 def report_scripts():
-    """Run A's scripts for Figure 2.4 and the residual diagnostics table (diagnostic_tests.csv)."""
+    """Run core/make_fig24.py (price, returns and ACF of squared returns) and core/make_diagnostics_table.py (diagnostic_tests.csv)."""
     for name in REPORT_SCRIPTS:
         print(f"\n--- {name} ---")
         runpy.run_module(name, run_name="__main__")
@@ -84,7 +84,7 @@ def main():
     print(f"Data: {len(data):,} days, {data.index[0].date()} to {data.index[-1].date()} "
           f"(estimation window {n_est:,} days, evaluation window {len(data) - n_est:,} days)")
 
-    print("\nTable 1: descriptive statistics (estimation window)")
+    print("\nDescriptive statistics of returns (estimation window)")
     print(save_table1(data).to_string(index=False))
 
     if eval_only:

@@ -361,7 +361,7 @@ def kpi_row():
 
 # Race tabs
 def show_forecast_chart(fig, rows, race):
-    """Show C's forecast chart with a filter for the models shown and a switch for the period.
+    """Show the forecast chart of core/plots.py with a filter for the models shown and a switch for the period.
 
     Hidden models stay in the legend.
     """
@@ -597,7 +597,7 @@ with tab_data:
         show_chart(line_chart(data["dvix"], "Change in the VIX (points)", "points"), key="dvix")
 
     with card("table1"):
-        card_title("Table 1: descriptive statistics of returns (estimation window)")
+        card_title("Descriptive statistics of returns (estimation window)")
         st.dataframe(read_csv(config.OUTPUTS / "table1.csv"), hide_index=True, placeholder="–")
 
 with tab_models:

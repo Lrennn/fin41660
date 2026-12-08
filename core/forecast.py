@@ -79,20 +79,20 @@ def run_forecasts(data, n_eval=None, horizons=None, progress=None, save=True):
     scheme = config.WINDOW_SCHEME
     check_design(T, n_eval, window, horizons, refit_every, scheme)
 
-    # [4.2] realised targets for every horizon
+    # realised targets for every horizon
     targets = {h: h_day_targets(data["r"], h) for h in horizons}
-    # [4.1] split: first origin = last day of the estimation window,
-    #       so the first target is the first day of the evaluation window
+    # first origin = last day of the estimation window,
+    # so the first target is the first day of the evaluation window
     n_est = T - n_eval
     origins = range(n_est - 1, T - 1 - min(horizons) + 1)
 
     fitted, failures, rows = {}, [], []
     start = time.time()
     for i, t in enumerate(origins):
-        # [4.2] rolling window: the last WINDOW_LENGTH days up to and including t
+        # rolling window: the last WINDOW_LENGTH days up to and including t
         lo = t - window + 1 if scheme == "rolling" else 0
         train = data.iloc[lo:t + 1]                      # never contains anything after t
-        # [4.2] re-estimate every REFIT_EVERY origins; otherwise update with the newest data
+        # re-estimate every REFIT_EVERY origins; otherwise update with the newest data
         refit = (i % refit_every == 0)
         origin = data.index[t]
 
@@ -102,7 +102,7 @@ def run_forecasts(data, n_eval=None, horizons=None, progress=None, save=True):
             mean_target, var_target = targets[h]
             target = data.index[t + h]
 
-            # Mean race (A's models): OLS, ARIMA and the zero / historical-mean benchmarks [4.3]
+            # Mean race: OLS, ARIMA and the zero / historical-mean benchmarks (core/models_mean.py)
             for m in config.MEAN_MODELS:
                 key = (m, h)                             # OLS depends on h: one fit per horizon
                 if refit or key not in fitted:
@@ -111,7 +111,7 @@ def run_forecasts(data, n_eval=None, horizons=None, progress=None, save=True):
                                failures, origin, m, h)
                 rows.append((origin, target, h, m, fc, mean_target.iloc[t]))
 
-            # Volatility race (B): GARCH [3.3] against rolling variance and EWMA [4.3]
+            # Volatility race: GARCH against rolling variance and EWMA (core/models_vol.py)
             for m in config.VOL_MODELS:
                 key = (m, None)                          # variance estimates do not depend on h
                 if h == horizons[0] and (refit or key not in fitted):
@@ -129,7 +129,7 @@ def run_forecasts(data, n_eval=None, horizons=None, progress=None, save=True):
                        failures=failures)
     if failures:
         warnings.warn(f"{len(failures)} fits or forecasts failed; see table.attrs['failures'].")
-    # Output: the six-column table for evaluation (C, sections 4.4-4.5, 5.2-5.3) and the app (D)
+    # Output: the six-column forecast table used by core/evaluation.py and app.py
     if save:
         config.FORECASTS.parent.mkdir(parents=True, exist_ok=True)
         table.to_csv(config.FORECASTS, index=False)

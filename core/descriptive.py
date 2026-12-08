@@ -1,4 +1,4 @@
-"""Descriptive statistics of returns on the estimation window (Table 1).
+"""Descriptive statistics of returns on the estimation window.
 
 Run on its own:  python -m core.descriptive
 """
@@ -13,7 +13,7 @@ from core.data import load_data
 
 
 def table1(data):
-    """Return Table 1 as a DataFrame with columns Statistic and Value."""
+    """Return the descriptive statistics as a DataFrame with columns Statistic and Value."""
     est = data.iloc[: config.n_estimation(len(data))]
     r = est["r"]
     jb = stats.jarque_bera(r)
@@ -34,7 +34,7 @@ def table1(data):
 
 
 def save_table1(data):
-    """Compute Table 1, save it to outputs/table1.csv and return it."""
+    """Compute the descriptive statistics, save them to outputs/table1.csv and return them."""
     t1 = table1(data)
     config.OUTPUTS.mkdir(exist_ok=True)
     t1.to_csv(config.OUTPUTS / "table1.csv", index=False)

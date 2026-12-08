@@ -33,13 +33,13 @@ def add_diagnostics(series_label, section, series_for_arch, series_for_lb):
         "LjungBox_10_pvalue": round(float(lb_df.loc[10, "lb_pvalue"]), 4),
     })
 
-# Section 2.4: Volatility clustering on raw returns r_t and squared returns r_t^2
+# Volatility clustering on raw returns r_t and squared returns r_t^2
 add_diagnostics("Log Returns (r_t / r_t^2)", "2.4", est["r"], est["r"] ** 2)
 
-# Section 3.1: OLS residuals
+# OLS residuals
 add_diagnostics("OLS Residuals", "3.1", ols_fit.resid, ols_fit.resid)
 
-# Section 3.2: residuals of the selected ARIMA
+# Residuals of the selected ARIMA
 add_diagnostics(f"{arima_name} Residuals", "3.2", arima_fit.resid, arima_fit.resid)
 
 diag_df = pd.DataFrame(rows)

@@ -32,7 +32,7 @@ python reproduce.py            # full run
 python reproduce.py --eval     # only re-evaluate the saved outputs/forecasts.csv (a few seconds)
 ```
 
-Runtime of the full run: one to two minutes on a Windows 11 laptop. The script loads `data/usdjpy_snapshot.csv`, computes Table 1, writes the estimation-window tables of the models, Figure 2.4 and the residual diagnostics table (`core/make_fig24.py`, `core/make_diagnostics_table.py`), re-estimates every model along the rolling window, writes `outputs/forecasts.csv`, and prints the scoreboards and further tests of both races for h = 1 and h = 5; the figures are saved to `outputs/figures/` (PNG if `kaleido` is installed, otherwise HTML). These are the numbers shown in the app and in Tables [fill in] of the report.
+Runtime of the full run: one to two minutes on a Windows 11 laptop. The script loads `data/usdjpy_snapshot.csv`, computes the descriptive statistics of returns (`core/descriptive.py`), writes the estimation-window tables of the models, the figure of the price, returns and ACF of squared returns (`core/make_fig24.py`) and the residual diagnostics table (`core/make_diagnostics_table.py`), re-estimates every model along the rolling window, writes `outputs/forecasts.csv`, and prints the scoreboards and further tests of both races for h = 1 and h = 5; the figures are saved to `outputs/figures/` (PNG if `kaleido` is installed, otherwise HTML). These are the numbers shown in the app and in Tables [fill in] of the report.
 
 ## Run the app
 
@@ -75,13 +75,13 @@ requirements.txt       Package versions
 core/
   config.py            Sample, file paths, model names, forecast design
   data.py              Data retrieval, cleaning, returns and lagged regressors
-  descriptive.py       Table 1: descriptive statistics and ADF tests
+  descriptive.py       Descriptive statistics and ADF tests of returns
   models_mean.py       OLS, ARIMA and mean benchmarks
   models_vol.py        GARCH and variance benchmarks
   forecast.py          Rolling forecast loop
   evaluation.py        Losses, loss ratios, Diebold–Mariano tests, scoreboards
   plots.py             Figures for the app and the report
-  make_fig24.py        Figure 2.4 (price, returns, ACF of squared returns); run by reproduce.py
+  make_fig24.py        Figure of the price, returns and ACF of squared returns; run by reproduce.py
   make_diagnostics_table.py  Residual diagnostics of returns, OLS and ARIMA; run by reproduce.py
 data/                  Data snapshot, dropped days, source note
 outputs/               Results only: forecasts, scoreboards and tables written by the code

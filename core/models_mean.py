@@ -101,14 +101,14 @@ def run_estimation_diagnostics():
     config.OUTPUTS.mkdir(exist_ok=True)
     print(f"Estimation window: {est.index[0].date()} to {est.index[-1].date()} ({len(est)} days)\n")
 
-    # 1. Volatility clustering diagnostics (Section 2.4)
+    # 1. Volatility clustering diagnostics
     arch_r = het_arch(est["r"], nlags=5)
     lb_r2 = acorr_ljungbox(est["r"] ** 2, lags=[5, 10], return_df=True)
     print("=== SECTION 2.4: VOLATILITY CLUSTERING DIAGNOSTICS ===")
     print(f"ARCH-LM test (5 lags) on r_t: stat = {arch_r[0]:.4f}, p-value = {arch_r[1]:.4e}")
     print("Ljung-Box on squared returns (r_t^2):\n", lb_r2, "\n")
 
-    # 2. OLS estimation with HAC standard errors (Section 3.1)
+    # 2. OLS estimation with HAC standard errors
     ols_fit = fit_mean("ols", est, h=1)
     print("=== SECTION 3.1: OLS WITH LAGGED REGRESSORS (HAC SE) ===")
     print(ols_fit.summary())
@@ -125,7 +125,7 @@ def run_estimation_diagnostics():
         "p_value": ols_fit.pvalues.values,
     }).to_csv(config.OUTPUTS / "ols_coefficients.csv", index=False)
 
-    # 3. ARIMA order selection by AIC and residual diagnostics (Section 3.2)
+    # 3. ARIMA order selection by AIC and residual diagnostics
     best_order, ic_df = select_arima_order(est["r"], max_p=3, max_q=3)
     print("=== SECTION 3.2: ARIMA ORDER SELECTION (TOP BY AIC) ===")
     print(ic_df.head(6).to_string(index=False))

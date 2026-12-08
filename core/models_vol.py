@@ -72,7 +72,7 @@ def fit_vol(model, train, h=1):
     if model in ("roll_var", "ewma"):
         return None                      # nothing to estimate
     if model == "garch":
-        # [3.3] maximum likelihood; [4.2] called only on refit days (every REFIT_EVERY origins)
+        # maximum likelihood; called only on refit days (every REFIT_EVERY origins)
         return _fit_garch(_returns(train))
     raise ValueError(f"Unknown volatility model: {model}")
 
@@ -81,19 +81,19 @@ def predict_vol(model, fitted, train, h=1):
     """Forecast the cumulative h-day variance from the last date in `train`."""
     r = _returns(train)
 
-    # [4.3] Benchmark 1: 60-day rolling variance
+    # Benchmark 1: 60-day rolling variance
     if model == "roll_var":
         # zero-mean variance of the last ROLL_WINDOW days; flat over the horizon
         one_day = np.mean(r[-ROLL_WINDOW:] ** 2)
         return float(h * one_day)
 
-    # [4.3] Benchmark 2: EWMA (RiskMetrics)
+    # Benchmark 2: EWMA (RiskMetrics)
     if model == "ewma":
         # sigma2_{t+1} = lambda * sigma2_t + (1 - lambda) * r_t^2; flat over the horizon
         s2 = pd.Series(r ** 2).ewm(alpha=1 - EWMA_LAMBDA, adjust=False).mean().iloc[-1]
         return float(h * s2)
 
-    # [3.3] GARCH forecast; [4.2] update between refits and sum over the h-day horizon
+    # GARCH forecast; update between refits and sum over the h-day horizon
     if model == "garch":
         # old parameters, newest data: the "update" step between refits
         # EGARCH has no analytic forecast beyond one step: simulate, with a fixed seed so
@@ -140,13 +140,13 @@ def persistence(params, spec):
 
 
 def run_estimation_diagnostics():
-    """Print and save everything section 3.3 of the report needs."""
+    """Print and save the GARCH specification table, estimates and residual diagnostics (estimation window)."""
     from scipy import stats
     from statsmodels.stats.diagnostic import acorr_ljungbox, het_arch
     from core.data import load_data
 
     data = load_data()
-    n_est = config.n_estimation(len(data))          # [4.1] estimation window = first 75%
+    n_est = config.n_estimation(len(data))          # estimation window = first 75%
     est_r = _returns(data.iloc[:n_est])
     config.OUTPUTS.mkdir(exist_ok=True)
     print(f"Estimation window: {data.index[0].date()} to {data.index[n_est - 1].date()} "
