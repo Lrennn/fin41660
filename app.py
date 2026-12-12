@@ -1,10 +1,4 @@
-"""Streamlit dashboard for the USD/JPY forecasting horserace.
-
-Run:  streamlit run app.py
-
-The app reads the forecasts written by reproduce.py and computes every scoreboard and test
-with core.evaluation.
-"""
+"""Streamlit dashboard of the USD/JPY forecasting horserace. Run: streamlit run app.py"""
 
 import html
 import math
@@ -87,16 +81,16 @@ READ_ME = (
 )
 ALPHA = evaluation.ALPHA
 RACE_TITLE = {"mean": "Mean race", "vol": "Volatility race"}
-# Loss and scoreboard column used to compare each model with the benchmark of its race.
+# Loss and scoreboard column that rank the models of each race
 SCORE = {
     "mean": dict(loss="RMSE", col="RMSE ratio", kind="ratio"),
     "vol": dict(loss="QLIKE", col="QLIKE diff", kind="diff"),
 }
 
-# Models shown by default in the forecast chart: the benchmark and the main challengers.
+# Models shown by default in the forecast chart
 DEFAULT_SHOWN = {"mean": ["zero", "ols", "arima"], "vol": ["roll_var", "garch"]}
 
-# Estimation-window tables for the Models tab: file stem -> (column, title, caption).
+# Models tab tables: file stem -> (column, title, caption)
 MODEL_TABLES = {
     "ols_coefficients": ("mean", "OLS with lagged regressors (h = 1)", "HAC standard errors."),
     "arima_selection": ("mean", "ARIMA order selection by AIC",
@@ -123,27 +117,29 @@ st.title("USD/JPY Forecasting Horserace")
 
 @st.cache_data
 def cached_forecasts(path, modified):
-    """Load the forecast table; `modified` refreshes the cache when the file changes."""
+    """Forecast table, cached until the file changes."""
     return load_forecasts(path)
 
 
 @st.cache_data
 def cached_csv(path, modified, **kwargs):
+    """CSV file, cached until the file changes."""
     return pd.read_csv(path, **kwargs)
 
 
 def read_csv(path, **kwargs):
+    """Cached read of a CSV file."""
     return cached_csv(str(path), path.stat().st_mtime, **kwargs)
 
 
 def snapshot_date():
-    """Retrieval date recorded in data/SOURCE.txt, or None."""
+    """Retrieval date from data/SOURCE.txt, or None."""
     m = re.search(r"Snapshot date:\s*(\S+)", config.SOURCE_NOTE.read_text(encoding="utf-8"))
     return m.group(1) if m else None
 
 
 def label(model):
-    """Display name of a model, or of a pair such as 'ols vs arima'."""
+    """Display name of a model or of a pair such as 'ols vs arima'."""
     model = str(model)
     if " vs " in model:
         return " vs ".join(label(part.strip()) for part in model.split(" vs ", 1))
@@ -151,6 +147,7 @@ def label(model):
 
 
 def fmt_date(ts):
+    """Date as YYYY-MM-DD."""
     return pd.Timestamp(ts).strftime("%Y-%m-%d")
 
 
@@ -176,6 +173,7 @@ st.sidebar.caption("Keeps the most recent forecasts of the same rolling exercise
 
 # Scoreboards of both races
 def race_rows(race):
+    """Selected forecasts of the models of one race."""
     models = config.MEAN_MODELS if race == "mean" else config.VOL_MODELS
     return sel[sel["model"].isin(models)]
 
@@ -185,21 +183,18 @@ races = {race: (race_rows(race), evaluation.scoreboard(race_rows(race), h, race)
 
 # Helpers
 def card(name, stretch=False):
-    """A card (bordered container) with the CSS class st-key-card_<name>.
-
-    stretch=True makes it fill the height of its column.
-    """
+    """Bordered container with CSS class st-key-card_<name>; stretch = fill the column height."""
     return st.container(border=True, key=f"card_{name}", height="stretch" if stretch else "content")
 
 
 def card_title(text):
-    """Title at the top of a card."""
+    """Card heading."""
     st.markdown(f'<div class="card-title" role="heading" aria-level="3">{html.escape(text)}</div>',
                 unsafe_allow_html=True)
 
 
 def show_chart(fig, key):
-    """Show a Plotly chart on a transparent background in the app's font."""
+    """Plotly chart on a transparent background in the app font."""
     fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       font_family="Inter, sans-serif", font_color=INK,
                       xaxis_title_font_color=INK, yaxis_title_font_color=INK,
@@ -208,7 +203,7 @@ def show_chart(fig, key):
 
 
 def line_chart(series, title, y_title):
-    """Single-series time-series chart with the selected evaluation window shaded."""
+    """Single time series, selected evaluation window shaded."""
     fig = go.Figure(go.Scatter(
         x=series.index, y=series.values, mode="lines",
         line=dict(color=INK, width=1.1),
@@ -222,20 +217,22 @@ def line_chart(series, title, y_title):
 
 
 def p_text(p):
+    """p-value as text."""
     return "p < 0.001" if p < 0.001 else f"p = {p:.3f}"
 
 
 def significance(p):
+    """Whether the DM test is significant at 5%, as text."""
     return f"the difference is {'' if p < ALPHA else 'not '}significant at the 5% level (DM {p_text(p)})"
 
 
 def beats(score, kind):
-    """True if a model with this score beats the benchmark."""
+    """Whether a score beats the benchmark (ratio < 1, difference < 0)."""
     return score < 1 if kind == "ratio" else score < 0
 
 
 def score_text(score, race, bench):
-    """E.g. 'RMSE 0.17% higher than Random walk' or 'QLIKE 0.0390 lower than Rolling variance'."""
+    """Score against the benchmark as text, e.g. 'RMSE 0.17% higher than Random walk'."""
     s = SCORE[race]
     if s["kind"] == "ratio":
         pct = abs(1 - score) * 100
@@ -248,7 +245,7 @@ def score_text(score, race, bench):
 
 
 def verdicts(board, race):
-    """One plain-English sentence per model, from its score against the benchmark and the tests."""
+    """One sentence per model: score against the benchmark and test results."""
     s = SCORE[race]
     bench = label(config.BENCHMARK[race])
     loss_of = {label(m): loss for m, loss in zip(board["model"], board[s["loss"]])}
@@ -278,7 +275,7 @@ def verdicts(board, race):
 
 
 def styled(board):
-    """Scoreboard with model labels, losing scores greyed out and significant p-values in bold."""
+    """Scoreboard styling: model labels, losing scores grey, significant p-values bold."""
     board = board.assign(model=board["model"].map(label))
     ratio_cols = [c for c in board.columns if c.endswith("ratio")]
     diff_cols = [c for c in board.columns if c.endswith("diff")]
@@ -307,13 +304,18 @@ FURTHER_NOTE = {
 }
 
 
-# Overview: the winner of each race
+# Overview
+def challengers(board, race):
+    """Scoreboard rows of the models compared with the benchmark."""
+    return board[(board["model"] != config.BENCHMARK[race]) & ~board["model"].str.contains(" vs ")]
+
+
 def winner_card(race):
+    """Best model of the race, or the benchmark if no model beats it."""
     board = races[race][1]
     s = SCORE[race]
     bench = label(config.BENCHMARK[race])
-    # the models against the benchmark (the row "ols vs arima" compares two models instead)
-    rivals = board[(board["model"] != config.BENCHMARK[race]) & ~board["model"].str.contains(" vs ")]
+    rivals = challengers(board, race)
     best = rivals.loc[rivals[s["col"]].idxmin()]
     name, score, p = label(best["model"]), best[s["col"]], best["p-value"]
     gap = f"{(score - 1) * 100:+.2f}%" if s["kind"] == "ratio" else f"{score:+.4f}"
@@ -332,18 +334,18 @@ def winner_card(race):
 
 
 def significant_wins():
-    """(number of models that beat their benchmark at the 5% level, number of models compared)."""
+    """(models beating their benchmark at 5%, models compared)."""
     wins = total = 0
     for race, (_, board) in races.items():
         s = SCORE[race]
-        rivals = board[(board["model"] != config.BENCHMARK[race]) & ~board["model"].str.contains(" vs ")]
+        rivals = challengers(board, race)
         total += len(rivals)
         wins += sum(beats(sc, s["kind"]) and p < ALPHA for sc, p in zip(rivals[s["col"]], rivals["p-value"]))
     return wins, total
 
 
 def kpi_row():
-    """Headline numbers at the top of the Overview."""
+    """Headline numbers of the Overview."""
     wins, total = significant_wins()
     cols = st.columns(4)
     month = lambda d: pd.Timestamp(d).strftime("%b %Y")
@@ -361,10 +363,7 @@ def kpi_row():
 
 # Race tabs
 def show_forecast_chart(fig, rows, race):
-    """Show the forecast chart of core/plots.py with a filter for the models shown and a switch for the period.
-
-    Hidden models stay in the legend.
-    """
+    """Forecast chart with a model filter and a period switch."""
     models = config.MEAN_MODELS if race == "mean" else config.VOL_MODELS
     names = [label(m) for m in models]
     col_models, col_period = st.columns([3, 1])
@@ -381,6 +380,7 @@ def show_forecast_chart(fig, rows, race):
 
 
 def race_tab(race):
+    """Race tab: scoreboard, charts, further tests, forecast data."""
     rows, board = races[race]
     with card(f"score_{race}"):
         card_title("Scoreboard")
@@ -405,8 +405,9 @@ def race_tab(race):
         st.dataframe(rows.assign(model=rows["model"].map(label)), hide_index=True, placeholder="–")
 
 
-# Models tab: estimation-window tables written by core/models_mean.py and core/models_vol.py
+# Models tab
 def models_tab():
+    """Estimation-window tables of the mean and variance models."""
     n_est = config.n_estimation(len(data))
     st.caption(f"All tables are estimated on the estimation window only ({fmt_date(data.index[0])} to "
                f"{fmt_date(data.index[n_est - 1])}, {n_est:,} days). "
@@ -427,15 +428,16 @@ def models_tab():
                 st.caption(note)
 
 
-# "Beat the model" game: forecast the next day's return against the mean models
+# Beat the model game
 def game_table():
-    """h = 1 mean-race forecasts, one row per origin, with the target date and the actual return."""
+    """h = 1 mean-model forecasts per origin, with target date and actual return."""
     one = fc[(fc["h"] == 1) & fc["model"].isin(config.MEAN_MODELS)]
     wide = one.pivot_table(index="origin", columns="model", values="forecast")
     return wide.join(one.groupby("origin")[["target", "actual"]].first())
 
 
 def start_game(pool):
+    """New game: random origins from `pool`, state reset."""
     rng = np.random.default_rng()
     st.session_state.game_rounds = sorted(rng.choice(pool, size=min(GAME_ROUNDS, len(pool)), replace=False))
     st.session_state.game_i = 0
@@ -445,17 +447,19 @@ def start_game(pool):
 
 
 def submit_guess(record, key):
+    """Record the guess and reveal the answer."""
     st.session_state.game_log.append({**record, YOU: st.session_state[key]})
     st.session_state.game_revealed = True
 
 
 def next_round():
+    """Go to the next round."""
     st.session_state.game_i += 1
     st.session_state.game_revealed = False
 
 
 def game_scores(log):
-    """RMSE of every player over the rounds played, and its ratio to the random walk."""
+    """RMSE of every player and ratio to the random walk."""
     df = pd.DataFrame(log)
     players = [YOU] + [label(m) for m in config.MEAN_MODELS]
     rmse = {p: math.sqrt(((df[p] - df["actual"]) ** 2).mean()) for p in players}
@@ -466,10 +470,12 @@ def game_scores(log):
 
 
 def read_leaderboard():
+    """Saved scores, or an empty table."""
     return pd.read_csv(LEADERBOARD) if LEADERBOARD.exists() else pd.DataFrame()
 
 
 def save_score(scores, rounds):
+    """Append the player's score to leaderboard.csv."""
     name = st.session_state.get("game_name", "")
     s = scores.set_index("Player")
     entry = {"Name": name.strip()[:20] or "Anonymous", "Date": date.today().isoformat(), "Rounds": rounds,
@@ -485,6 +491,7 @@ def save_score(scores, rounds):
 
 
 def history_chart(origin):
+    """Bar chart of the last HISTORY_DAYS returns up to the origin."""
     pos = data.index.get_loc(origin)
     hist = data["r"].iloc[max(0, pos - HISTORY_DAYS + 1): pos + 1]
     colors = [INK] * (len(hist) - 1) + [ACCENT]    # today's return in the accent colour
@@ -497,6 +504,7 @@ def history_chart(origin):
 
 
 def game_tab():
+    """Game rounds, running score and leaderboard."""
     st.markdown(f"You see the last {HISTORY_DAYS} daily returns up to a random day of the evaluation window "
                 "(the date stays hidden until you answer). Forecast the next day's return and compare your "
                 f"running RMSE with the models' genuine out-of-sample forecasts. {GAME_ROUNDS} rounds; h = 1.")
