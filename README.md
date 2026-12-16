@@ -1,5 +1,3 @@
-<!-- DELETE BEFORE SUBMISSION: replace every [fill in] below, then delete this line. -->
-
 # The Forecasting Horserace: USD/JPY
 
 FIN41660 Financial Econometrics · Group project · [fill in: group name or number]
@@ -32,7 +30,7 @@ python reproduce.py            # full run
 python reproduce.py --eval     # only re-evaluate the saved outputs/forecasts.csv (a few seconds)
 ```
 
-Runtime of the full run: one to two minutes on a Windows 11 laptop. The script loads `data/usdjpy_snapshot.csv`, computes the descriptive statistics of returns (`core/descriptive.py`), writes the estimation-window tables of the models, the figure of the price, returns and ACF of squared returns (`core/make_fig24.py`) and the residual diagnostics table (`core/make_diagnostics_table.py`), re-estimates every model along the rolling window, writes `outputs/forecasts.csv`, and prints the scoreboards and further tests of both races for h = 1 and h = 5; the figures are saved to `outputs/figures/` (PNG if `kaleido` is installed, otherwise HTML). These are the numbers shown in the app and in Tables [fill in] of the report.
+Runtime of the full run: one to two minutes on a Windows 11 laptop. The script loads `data/usdjpy_snapshot.csv`, computes the descriptive statistics of returns (`core/descriptive.py`), writes the estimation-window tables of the models, the figure of the price, returns and ACF of squared returns (`core/make_fig24.py`) and the residual diagnostics table (`core/make_diagnostics_table.py`), re-estimates every model along the rolling window, writes `outputs/forecasts.csv`, and prints the scoreboards and further tests of both races for h = 1 and h = 5 and the robustness checks at h = 1 (`outputs/robustness_h1.csv`, `outputs/garch_gain_h1.csv`); the figures are saved to `outputs/figures/` (PNG if `kaleido` is installed, otherwise HTML). These are the numbers shown in the app and in Tables [fill in] of the report.
 
 ## Run the app
 

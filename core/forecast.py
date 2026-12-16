@@ -21,10 +21,9 @@ from core import models_vol as mv
 
 COLUMNS = ["origin", "target", "h", "model", "forecast", "actual"]
 
-# REPORT 4.2 · HORIZONS: h = 1 (required) and h = 5 (extra credit)
+# Forecast horizons in days
 HORIZONS = tuple(getattr(config, "HORIZONS", (1, 5)))
 
-# REPORT 4.1 / 4.2 · DESIGN SUMMARY
 # Design (core/config.py):
 #   * the first origin is the last row of the estimation window, so the first
 #     target is the first day of the evaluation window;
@@ -37,7 +36,7 @@ HORIZONS = tuple(getattr(config, "HORIZONS", (1, 5)))
 #       variance models  r_{t+1}^2 + ... + r_{t+h}^2
 
 
-# REPORT 4.2 · TARGETS: cumulative h-day return (mean race) and squared return (variance proxy)
+# Targets: cumulative h-day return (mean race) and sum of squared returns (variance proxy)
 def h_day_targets(r, h):
     """Realised cumulative h-day targets aligned with origin t (last h values are NaN)."""
     r = pd.Series(r, dtype=float)
@@ -45,7 +44,7 @@ def h_day_targets(r, h):
     return ahead(r), ahead(r ** 2)
 
 
-# REPORT 4.1 / 4.2 · INPUT CHECKS (the app must not crash on invalid inputs)
+# Input checks
 def check_design(n_obs, n_eval, window, horizons, refit_every, scheme):
     """Raise ValueError with a plain message when the design cannot run (the app shows it)."""
     if scheme not in ("rolling", "recursive", "expanding"):
@@ -63,7 +62,7 @@ def check_design(n_obs, n_eval, window, horizons, refit_every, scheme):
                          f"Use at most {n_obs - window} evaluation days.")
 
 
-# REPORT 4.1 / 4.2 · THE FORECAST LOOP (reproduce.py calls run_forecasts(data))
+# Forecast loop
 def run_forecasts(data, n_eval=None, horizons=None, progress=None, save=True):
     """Produce forecasts at every origin of the evaluation window and return the forecast table.
 

@@ -11,6 +11,8 @@ Steps
   3. Rolling out-of-sample forecasts at every origin, written to outputs/forecasts.csv.
   4. Scoreboards of both races at every horizon (the numbers shown in the app with the full
      evaluation window), further tests, and the report figures, all written to outputs/.
+  5. Robustness checks at h = 1: scoreboards on each half of the evaluation window and without the
+     day of GARCH's largest gain, and the key days of GARCH's cumulative gain, written to outputs/.
 """
 
 import runpy
@@ -22,7 +24,7 @@ import pandas as pd
 from core import config, models_mean, models_vol
 from core.data import load_data
 from core.descriptive import save_table1
-from core.evaluation import further_tests, scoreboard
+from core.evaluation import further_tests, loss_series, scoreboard, wide_table
 from core.forecast import load_forecasts, run_forecasts
 from core.plots import plot_cum_loss_diff, plot_forecasts, save_figure
 
@@ -74,6 +76,45 @@ def evaluate(forecasts):
     print(f"\nFigures saved to {fig_dir.relative_to(config.ROOT)}")
 
 
+def robustness(forecasts):
+    """Print and save the h = 1 robustness checks (robustness_h1.csv and garch_gain_h1.csv)."""
+    rows = forecasts[forecasts["h"] == 1]
+    losses = loss_series(rows, 1, "vol")
+    gain = losses[config.BENCHMARK["vol"]] - losses["garch"]     # daily QLIKE gain of GARCH over the benchmark
+    days, half, best = gain.index, len(gain) // 2, gain.idxmax()
+
+    # Scoreboards on each half of the evaluation window and without the day of GARCH's largest gain
+    samples = [("first half", days[:half], ("mean", "vol")),
+               ("second half", days[half:], ("mean", "vol")),
+               (f"without {best.date()}", days.drop(best), ("vol",))]
+    parts = []
+    for name, keep, races in samples:
+        for race in races:
+            ratio = "RMSE ratio" if race == "mean" else "Var RMSE ratio"
+            board = scoreboard(rows[rows["origin"].isin(keep)], 1, race).dropna(subset=[ratio, "DM stat"])
+            parts.append(board.rename(columns={ratio: "loss ratio"}).assign(
+                sample=name, first=keep[0].date(), last=keep[-1].date(), race=race))
+    table = pd.concat(parts)[["sample", "first", "last", "race", "model", "loss ratio", "QLIKE diff",
+                              "DM stat", "p-value"]]
+    table.to_csv(config.OUTPUTS / "robustness_h1.csv", index=False)
+    print("\n=== Robustness of the h = 1 scoreboards ===")
+    print(table.round(4).to_string(index=False))
+
+    # Key days of GARCH's cumulative QLIKE gain
+    total = gain.cumsum()
+    trough = total.idxmin()
+    key_days = {"peak before the low": total[:trough].idxmax(), "largest daily loss": gain.idxmin(),
+                "end of 2022": total[:"2022"].index[-1], "low": trough,
+                "largest daily gain": best, "last forecast": days[-1]}
+    on = list(key_days.values())
+    path = wide_table(rows, 1, config.VOL_MODELS).loc[on].reset_index()
+    path.insert(0, "day", list(key_days))
+    path["daily gain"], path["cumulative gain"] = gain[on].values, total[on].values
+    path.to_csv(config.OUTPUTS / "garch_gain_h1.csv", index=False)
+    print("\n--- GARCH's QLIKE gain over the rolling variance, h = 1 ---")
+    print(path.round(4).to_string(index=False))
+
+
 def main():
     start = time.time()
     config.OUTPUTS.mkdir(exist_ok=True)
@@ -101,6 +142,7 @@ def main():
         print(f"{len(forecasts):,} forecasts saved to {config.FORECASTS.relative_to(config.ROOT)}")
 
     evaluate(forecasts)
+    robustness(forecasts)
     print(f"\nFinished in {time.time() - start:.0f} seconds.")
 
 

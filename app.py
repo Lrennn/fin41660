@@ -36,7 +36,7 @@ h1, h2, h3, h4, h5, h6 { font-family: SYSTEM_FONT !important; letter-spacing: -0
               letter-spacing: -0.01em; color: #1D1D1F; }
 .hero-question { font-family: SYSTEM_FONT; font-weight: 700; font-size: 2rem; line-height: 1.15;
                  letter-spacing: -0.025em; color: #1D1D1F; margin: 2px 0 10px; }
-.hero-text { font-size: 1.05rem; color: #636366; max-width: 48rem; }
+.hero-text { font-size: 1.05rem; color: #636366; max-width: 48rem; margin-bottom: 1rem; }
 [class*="st-key-card_kpi"] [data-testid="stMetricLabel"] p {
     font-size: 0.8rem; font-weight: 500; color: #636366;
 }
@@ -459,13 +459,13 @@ def next_round():
 
 
 def game_scores(log):
-    """RMSE of every player and ratio to the random walk."""
+    """RMSE of every player and ratio to the random walk (empty while the random walk has no error)."""
     df = pd.DataFrame(log)
     players = [YOU] + [label(m) for m in config.MEAN_MODELS]
     rmse = {p: math.sqrt(((df[p] - df["actual"]) ** 2).mean()) for p in players}
     rw = rmse[label(config.BENCHMARK["mean"])]
     out = pd.DataFrame({"Player": players, "RMSE": [rmse[p] for p in players],
-                        "Ratio to random walk": [rmse[p] / rw for p in players]})
+                        "Ratio to random walk": [rmse[p] / rw if rw > 0 else np.nan for p in players]})
     return out.sort_values("RMSE").reset_index(drop=True)
 
 
@@ -544,7 +544,8 @@ def game_tab():
             scores = game_scores(log)
             finished = st.session_state.game_revealed and i + 1 == len(rounds)
             with card("game_score"):
-                card_title("Final ranking" if finished else f"Running score after {len(log)} rounds")
+                card_title("Final ranking" if finished else
+                           f"Running score after {len(log)} round{'s' if len(log) > 1 else ''}")
                 st.dataframe(scores.style.format(precision=4), hide_index=True, placeholder="–")
                 you = scores.set_index("Player").loc[YOU]
                 if finished:

@@ -21,13 +21,12 @@ from arch import arch_model
 
 from core import config
 
-# REPORT 4.3 · BENCHMARKS: settings (60-day rolling variance, EWMA lambda = 0.94)
+# Benchmark settings: 60-day rolling variance, EWMA lambda = 0.94
 ROLL_WINDOW = getattr(config, "ROLL_VAR_WINDOW", 60)   # days in the rolling-variance benchmark
 EWMA_LAMBDA = getattr(config, "EWMA_LAMBDA", 0.94)     # RiskMetrics decay factor
 SIM_PATHS = 1000                                       # simulated paths for EGARCH forecasts, h > 1
 SIM_SEED = 41660                                       # fixed seed: reproducible simulations
 
-# REPORT 3.3 · GARCH: the six candidates and the fixed specification
 # The six candidates compared by BIC: 3 variance equations x 2 error distributions.
 GARCH_CANDIDATES = {
     "GARCH(1,1)-N":  dict(vol="GARCH",  p=1, o=0, q=1, dist="normal"),
@@ -44,7 +43,7 @@ GARCH_NAME = "GARCH(1,1)-t"
 GARCH_SPEC = GARCH_CANDIDATES[GARCH_NAME]
 
 
-# Helpers (used by 3.3 and 4.2)
+# Helpers
 def _returns(train):
     """Return the % returns in the window as a clean numpy array."""
     r = train["r"] if isinstance(train, pd.DataFrame) else train
@@ -116,7 +115,7 @@ def predict_vol(model, fitted, train, h=1):
     raise ValueError(f"Unknown volatility model: {model}")
 
 
-# REPORT 3.3 · MODEL CHOICE BY BIC AND DIAGNOSTICS (estimation window only)
+# GARCH model choice by BIC and diagnostics (estimation window only)
 def select_garch_spec(est_r):
     """Fit the six candidates on the estimation window; rank them by BIC."""
     rows = []
