@@ -167,8 +167,8 @@ n_eval = st.sidebar.slider("Evaluation window (most recent forecasts)",
                            min_value=250, max_value=len(origins), value=len(origins))
 sel = sel[sel["origin"].isin(origins[-n_eval:])]
 window = (sel["target"].min(), sel["target"].max())
-st.sidebar.caption("Keeps the most recent forecasts of the same rolling exercise; the models are not "
-                   "re-selected. The full window gives the numbers of `reproduce.py` and the report.")
+st.sidebar.caption("Scores only the most recent forecasts; the models stay the same. "
+                   "The full window matches the report.")
 
 
 # Scoreboards of both races
