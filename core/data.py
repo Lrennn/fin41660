@@ -70,8 +70,7 @@ def get_raw(local=False):
 def prepare(raw):
     """Keep common trading days and add r, dy2 and dvix.
 
-    Days on which any series is missing are dropped rather than forward-filled,
-    because forward-filling creates artificial zero changes and understates volatility.
+    Days on which any series is missing are dropped, not forward-filled.
     Returns the prepared table and the dropped days.
     """
     dropped = raw[raw.isna().any(axis=1)]

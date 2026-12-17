@@ -35,12 +35,8 @@ pd.set_option("display.width", 200)
 def estimation_tables():
     """Run run_estimation_diagnostics() of core/models_mean.py and core/models_vol.py: estimation-window tables to outputs/."""
     for module in (models_mean, models_vol):
-        run = getattr(module, "run_estimation_diagnostics", None)
-        if run is None:
-            print(f"  {module.__name__}: no run_estimation_diagnostics() yet, skipped.")
-            continue
         print(f"\n--- {module.__name__}.run_estimation_diagnostics() ---")
-        run()
+        module.run_estimation_diagnostics()
 
 
 REPORT_SCRIPTS = ("core.make_fig24", "core.make_diagnostics_table")

@@ -31,10 +31,12 @@ ALPHA = 0.05
 
 # Loss functions (per observation)
 def squared_error(forecast, actual):
+    """Squared error per observation."""
     return (np.asarray(actual) - np.asarray(forecast)) ** 2
 
 
 def absolute_error(forecast, actual):
+    """Absolute error per observation."""
     return np.abs(np.asarray(actual) - np.asarray(forecast))
 
 
@@ -47,10 +49,12 @@ def qlike(forecast, actual):
 
 
 def rmse(forecast, actual):
+    """Root mean squared error."""
     return float(np.sqrt(np.mean(squared_error(forecast, actual))))
 
 
 def mae(forecast, actual):
+    """Mean absolute error."""
     return float(np.mean(absolute_error(forecast, actual)))
 
 
@@ -133,6 +137,7 @@ def wide_table(forecasts, h, models):
 
 
 def _race_models(race):
+    """Model names of the mean or volatility race."""
     if race == "mean":
         return config.MEAN_MODELS
     if race == "vol":

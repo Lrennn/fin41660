@@ -1,3 +1,5 @@
+"""Price, returns and ACF of squared returns: four PNG figures in outputs/."""
+
 import matplotlib.pyplot as plt
 from statsmodels.graphics.tsaplots import plot_acf
 from core import config
@@ -11,12 +13,10 @@ split_label = f"{est.index[-1].date()}"   # last day of the estimation window
 
 config.OUTPUTS.mkdir(exist_ok=True)
 
-price_col = next((c for c in ["price", "s", "spot", "DEXJPUS"] if c in data.columns), data.columns[0])
-
 fig, axes = plt.subplots(3, 1, figsize=(10, 9))
 
 # Panel A: Spot Price Level
-axes[0].plot(data.index, data[price_col], color="#1f4e78", lw=1.0)
+axes[0].plot(data.index, data["DEXJPUS"], color="#1f4e78", lw=1.0)
 axes[0].axvline(split_date, color="#c00000", ls="--", lw=1.2, label=f"Estimation / Evaluation Split ({split_label})")
 axes[0].set_title("Panel A: USD/JPY Spot Exchange Rate Level", fontweight="bold")
 axes[0].set_ylabel("JPY per USD")
@@ -44,7 +44,7 @@ plt.close()
 
 # 1. Price plot
 plt.figure(figsize=(9, 3.5))
-plt.plot(data.index, data[price_col], color="#1f4e78", lw=1.0)
+plt.plot(data.index, data["DEXJPUS"], color="#1f4e78", lw=1.0)
 plt.axvline(split_date, color="#c00000", ls="--", lw=1.2, label=f"Est/Eval Split ({split_label})")
 plt.title("USD/JPY Spot Exchange Rate (Level)", fontweight="bold")
 plt.ylabel("JPY per USD")

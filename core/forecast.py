@@ -21,14 +21,13 @@ from core import models_vol as mv
 
 COLUMNS = ["origin", "target", "h", "model", "forecast", "actual"]
 
-# Forecast horizons in days
-HORIZONS = tuple(getattr(config, "HORIZONS", (1, 5)))
+HORIZONS = tuple(config.HORIZONS)                        # forecast horizons in days
 
 # Design (core/config.py):
 #   * the first origin is the last row of the estimation window, so the first
 #     target is the first day of the evaluation window;
 #   * train = data up to and including the origin: the last WINDOW_LENGTH rows
-#     if WINDOW_SCHEME is "rolling", all rows so far if it is "recursive";
+#     if WINDOW_SCHEME is "rolling", all rows so far if it is "expanding";
 #   * models are re-estimated every REFIT_EVERY origins; in between the last
 #     estimates are kept and only the data window moves forward;
 #   * targets are cumulative over h days, as in core/models_mean.py:
@@ -47,8 +46,8 @@ def h_day_targets(r, h):
 # Input checks
 def check_design(n_obs, n_eval, window, horizons, refit_every, scheme):
     """Raise ValueError with a plain message when the design cannot run (the app shows it)."""
-    if scheme not in ("rolling", "recursive", "expanding"):
-        raise ValueError(f"Window scheme must be 'rolling' or 'recursive', not '{scheme}'.")
+    if scheme not in ("rolling", "expanding"):
+        raise ValueError(f"Window scheme must be 'rolling' or 'expanding', not '{scheme}'.")
     if not horizons or any(int(h) != h or h < 1 for h in horizons):
         raise ValueError("Horizons must be positive whole numbers, e.g. (1, 5).")
     if int(refit_every) != refit_every or refit_every < 1:

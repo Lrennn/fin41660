@@ -21,9 +21,8 @@ from arch import arch_model
 
 from core import config
 
-# Benchmark settings: 60-day rolling variance, EWMA lambda = 0.94
-ROLL_WINDOW = getattr(config, "ROLL_VAR_WINDOW", 60)   # days in the rolling-variance benchmark
-EWMA_LAMBDA = getattr(config, "EWMA_LAMBDA", 0.94)     # RiskMetrics decay factor
+ROLL_WINDOW = 60                                       # days in the rolling-variance benchmark
+EWMA_LAMBDA = 0.94                                     # RiskMetrics decay factor
 SIM_PATHS = 1000                                       # simulated paths for EGARCH forecasts, h > 1
 SIM_SEED = 41660                                       # fixed seed: reproducible simulations
 
@@ -153,7 +152,7 @@ def run_estimation_diagnostics():
 
     # 1. Choose the specification by BIC
     best, table = select_garch_spec(est_r)
-    print("=== SECTION 3.3: GARCH SPECIFICATION BY BIC (lower is better) ===")
+    print("GARCH specification by BIC (lower is better)")
     print(table.to_string(index=False, float_format=lambda x: f"{x:.2f}"))
     table.to_csv(config.OUTPUTS / "garch_selection.csv", index=False)
     if best != GARCH_NAME:
@@ -162,7 +161,7 @@ def run_estimation_diagnostics():
 
     # 2. Estimates of the fixed specification
     res = _fit_garch(est_r, GARCH_SPEC)
-    print(f"\n=== SELECTED MODEL: {GARCH_NAME} (zero mean) ===")
+    print(f"\nSelected model: {GARCH_NAME} (zero mean)")
     print(res.summary())
     coef = pd.DataFrame({"Parameter": res.params.index, "Coef": res.params.values,
                          "Std_Err": res.std_err.values, "t_stat": res.tvalues.values,
@@ -187,7 +186,7 @@ def run_estimation_diagnostics():
     lb_z2 = acorr_ljungbox(z ** 2, lags=[5, 10], return_df=True)
     lm_stat, lm_p, _, _ = het_arch(z, nlags=5)
     jb = stats.jarque_bera(z)
-    print("\n=== DIAGNOSTICS ON STANDARDISED RESIDUALS ===")
+    print("\nDiagnostics on standardised residuals")
     print("Ljung-Box on z (no autocorrelation left in the mean):\n", lb_z)
     print("Ljung-Box on z^2 (no volatility clustering left):\n", lb_z2)
     print(f"ARCH-LM (5 lags) on z: stat = {lm_stat:.4f}, p-value = {lm_p:.4f}")

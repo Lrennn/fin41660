@@ -24,11 +24,12 @@ RACE_MODELS = {"mean": config.MEAN_MODELS, "vol": config.VOL_MODELS}
 
 
 def _label(model):
+    """Display name of a model."""
     return config.MODEL_LABELS.get(model, model)
 
 
 def _layout(fig, title, y_title):
-    # Legend below the plot: when it wraps onto more lines it grows downwards, not into the title.
+    """Shared layout: titles, white template, legend below the plot."""
     fig.update_layout(title=title, yaxis_title=y_title, xaxis_title="Forecast origin",
                       hovermode="x unified", height=480, template="plotly_white",
                       legend=dict(orientation="h", yanchor="top", y=-0.2, x=0),
@@ -57,8 +58,7 @@ def plot_forecasts(forecasts, h, race):
     else:
         proxy = "squared return" if h == 1 else f"sum of {h} squared returns"
         title, unit = f"Variance forecasts vs realised {proxy} (h = {h})", "%²"
-        # Squared returns have a few huge spikes; cap the axis so the forecasts stay visible,
-        # and say how many realised values lie above the visible range.
+        # cap the y-axis at the 99th percentile of realised values or the highest forecast
         cap = float(wide["actual"].quantile(0.99))
         top = 1.05 * max(cap, float(wide[[m for m in RACE_MODELS[race] if m in wide.columns]].max().max()))
         fig.update_yaxes(range=[0, top])

@@ -12,11 +12,7 @@ from core.data import load_data
 
 warnings.filterwarnings("ignore")
 
-# Fixed ARIMA order: lowest AIC among the candidates whose ML estimation converged, on the
-# estimation window (first 75% of the sample). AIC targets forecast accuracy; BIC selects
-# (0, 0, 0), a constant mean that would duplicate the historical-mean benchmark. The lowest
-# AIC overall, ARMA(2, 3), does not converge and has near-cancelling AR and MA roots on the
-# unit circle, so it is excluded. arima_selection.csv reports AIC, BIC and convergence.
+# Fixed ARIMA order: lowest AIC among the converged fits on the estimation window (outputs/arima_selection.csv)
 ARIMA_ORDER = (0, 0, 1)
 
 
@@ -82,9 +78,7 @@ def predict_mean(model, fitted, train, h=1):
         return float(fitted.predict(X_pred).iloc[0])
 
     if model == "arima":
-        # Keep the parameters of the last refit but filter the current window, so the forecast
-        # starts from the newest data at every origin. (The rolling window always has the same
-        # length, so comparing lengths cannot tell whether the data have moved on.)
+        # parameters of the last refit, filtered over the current window
         r_clean = train["r"].dropna().values
         fc = fitted.apply(r_clean).forecast(steps=h)
         return float(np.sum(fc))
@@ -104,13 +98,13 @@ def run_estimation_diagnostics():
     # 1. Volatility clustering diagnostics
     arch_r = het_arch(est["r"], nlags=5)
     lb_r2 = acorr_ljungbox(est["r"] ** 2, lags=[5, 10], return_df=True)
-    print("=== SECTION 2.4: VOLATILITY CLUSTERING DIAGNOSTICS ===")
+    print("Volatility clustering diagnostics")
     print(f"ARCH-LM test (5 lags) on r_t: stat = {arch_r[0]:.4f}, p-value = {arch_r[1]:.4e}")
     print("Ljung-Box on squared returns (r_t^2):\n", lb_r2, "\n")
 
     # 2. OLS estimation with HAC standard errors
     ols_fit = fit_mean("ols", est, h=1)
-    print("=== SECTION 3.1: OLS WITH LAGGED REGRESSORS (HAC SE) ===")
+    print("OLS with lagged regressors (HAC SE)")
     print(ols_fit.summary())
     ols_lb = acorr_ljungbox(ols_fit.resid, lags=[5, 10], return_df=True)
     ols_arch = het_arch(ols_fit.resid, nlags=5)
@@ -127,12 +121,12 @@ def run_estimation_diagnostics():
 
     # 3. ARIMA order selection by AIC and residual diagnostics
     best_order, ic_df = select_arima_order(est["r"], max_p=3, max_q=3)
-    print("=== SECTION 3.2: ARIMA ORDER SELECTION (TOP BY AIC) ===")
+    print("ARIMA order selection (top by AIC)")
     print(ic_df.head(6).to_string(index=False))
     ic_df.to_csv(config.OUTPUTS / "arima_selection.csv", index=False)
 
     arima_fit = ARIMA(est["r"], order=best_order).fit()
-    print(f"\n=== SELECTED MODEL: ARIMA{best_order} ===")
+    print(f"\nSelected model: ARIMA{best_order}")
     print(arima_fit.summary())
     arima_lb = acorr_ljungbox(arima_fit.resid, lags=[5, 10], return_df=True)
     arima_arch = het_arch(arima_fit.resid, nlags=5)
