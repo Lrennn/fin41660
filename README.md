@@ -1,18 +1,20 @@
 # The Forecasting Horserace: USD/JPY
 
-FIN41660 Financial Econometrics · Group project · [fill in: group name or number]
+FIN41660 Financial Econometrics · Group project
 
-[fill in: Name 1] · [fill in: Name 2] · [fill in: Name 3] · [fill in: Name 4]
+Lucy Ren (26100749) · Nguyen Minh Thu (26113381) · Quynh Nga Nguyen (26110780) · Diep Anh Bui (26115983)
+
+**Live app:** https://fin41660-usdjpy-horserace.onrender.com/ (free hosting: the first visit after a quiet period can take about a minute to load)
 
 ## Summary
 
-We forecast daily USD/JPY returns and their volatility out of sample. OLS with lagged regressors (change in the US 2-year yield, change in the VIX) and ARIMA compete with a random-walk and a historical-mean benchmark in the mean race; GARCH competes with a rolling-variance and an EWMA benchmark in the volatility race. Forecasts are compared with RMSE, MAE, QLIKE, loss ratios and Diebold–Mariano tests. [fill in: one sentence with the main finding.]
+We forecast daily USD/JPY returns and their variance out of sample, from March 2020 to November 2026, one and five days ahead. No mean model beats the random walk: every RMSE ratio is above one, and no difference is significant. In the volatility race GARCH(1,1)-t has the lowest QLIKE at both horizons, but its gain over the 60-day rolling variance is not significant. The full analysis is in the report; this repository holds the code and the app.
 
 ## Requirements
 
 - Python 3.14 (tested with Python 3.14.3 on Windows 11)
 - The packages in `requirements.txt`
-- No internet connection is needed: the data are included as a dated snapshot in `data/`.
+- Apart from installing the packages, no internet connection is needed: the data are included as a dated snapshot in `data/`.
 
 ## Installation
 
@@ -30,7 +32,7 @@ python reproduce.py            # full run
 python reproduce.py --eval     # only re-evaluate the saved outputs/forecasts.csv (a few seconds)
 ```
 
-Runtime of the full run: one to two minutes on a Windows 11 laptop. The script loads `data/usdjpy_snapshot.csv`, computes the descriptive statistics of returns (`core/descriptive.py`), writes the estimation-window tables of the models, the figure of the price, returns and ACF of squared returns (`core/make_fig24.py`) and the residual diagnostics table (`core/make_diagnostics_table.py`), re-estimates every model along the rolling window, writes `outputs/forecasts.csv`, and prints the scoreboards and further tests of both races for h = 1 and h = 5 and the robustness checks at h = 1 (`outputs/robustness_h1.csv`, `outputs/garch_gain_h1.csv`); the figures are saved to `outputs/figures/` (PNG if `kaleido` is installed, otherwise HTML). These are the numbers shown in the app and in Tables [fill in] of the report.
+Runtime of the full run: one to two minutes on a Windows 11 laptop. The script loads `data/usdjpy_snapshot.csv`, computes the descriptive statistics of returns (`core/descriptive.py`), writes the estimation-window tables of the models, the figure of the price, returns and ACF of squared returns (`core/make_fig24.py`) and the residual diagnostics table (`core/make_diagnostics_table.py`), re-estimates every model along the rolling window, writes `outputs/forecasts.csv`, and prints the scoreboards and further tests of both races for h = 1 and h = 5 and the robustness checks at h = 1 (`outputs/robustness_h1.csv`, `outputs/garch_gain_h1.csv`); the figures are saved to `outputs/figures/` (PNG if `kaleido` is installed, otherwise HTML). These are the numbers shown in the app and in the report.
 
 ## Run the app
 
@@ -38,7 +40,7 @@ Runtime of the full run: one to two minutes on a Windows 11 laptop. The script l
 streamlit run app.py
 ```
 
-The dashboard opens in the browser at `http://localhost:8501`. The sidebar sets the forecast horizon and the length of the evaluation window; all tables and charts update.
+The dashboard opens in the browser at `http://localhost:8501`. The sidebar sets the forecast horizon and the length of the evaluation window; all tables and charts update. Tabs: Overview, Data, Models, Mean race, Volatility race, and Beat the model, a ten-round game in which you forecast the next day's return against the models.
 
 ## Data
 
@@ -73,7 +75,7 @@ requirements.txt       Package versions
 core/
   config.py            Sample, file paths, model names, forecast design
   data.py              Data retrieval, cleaning, returns and lagged regressors
-  descriptive.py       Descriptive statistics and ADF tests of returns
+  descriptive.py       Descriptive statistics and ADF tests (estimation window)
   models_mean.py       OLS, ARIMA and mean benchmarks
   models_vol.py        GARCH and variance benchmarks
   forecast.py          Rolling forecast loop
@@ -85,8 +87,3 @@ data/                  Data snapshot, dropped days, source note
 outputs/               Results only: forecasts, scoreboards and tables written by the code
   figures/             Report figures written by reproduce.py
 ```
-
-## Code reuse and AI use
-
-Adapted code: [fill in: "none", or the source of each adapted piece of code].
-Our use of AI tools is described in Appendix B of the report.
